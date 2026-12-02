@@ -7612,3 +7612,89 @@ body.cmp .ctrl-settings-btn { width: 24px; height: 24px; font-size: 18px; line-h
     #settingsModal .st-ctl { justify-content: flex-start; }
     #settingsModal .st-seg button { padding: 7px 8px; font-size: 12px; }
 }
+
+/* 🎬 Greitosios GIF lentos centre – per visus 6 centrinius langelius */
+.amb-gif-overlay {
+    position: absolute; z-index: 950; pointer-events: none;
+    transform: translateZ(36px); /* 3D režime – virš centrinių langelių (jie pakelti 4px) */
+    display: flex; align-items: center; justify-content: center;
+    padding: 2%; box-sizing: border-box;
+    background: rgba(8, 20, 14, 0.82);
+    container-type: size;
+    border-radius: 12px;
+    opacity: 0; transition: opacity .4s ease;
+}
+.amb-gif-overlay.show { opacity: 1; }
+.amb-gif-frame {
+    position: relative; width: 100%; height: 100%;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    transform: scale(.92); transition: transform .4s ease;
+}
+.amb-gif-overlay.show .amb-gif-frame { transform: scale(1); }
+.amb-gif-frame img {
+    display: block; height: auto;
+    width: min(100cqw, calc((100cqh - 50px) * var(--ar, 1.6)));
+    max-width: 100%;
+    border: 3px solid #e53935; border-radius: 12px;
+    box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(229,57,53,0.45);
+    background: #fff;
+}
+.amb-gif-cap {
+    color: #fff; font-weight: 700; font-size: clamp(13px, 1.4vw, 18px);
+    background: #e53935; padding: 6px 16px; border-radius: 20px;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.4); white-space: nowrap;
+}
+@media (prefers-reduced-motion: reduce) { .amb-gif-overlay, .amb-gif-frame { transition: none; } }
+
+/* 🧪 Langelio testas (tik testuotojams) */
+#testerCellRow { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 4px; width: 100%; }
+#testerCellRow .td-lbl { font-size: 14px; }
+#testerCellRow .td-sel { max-width: 150px; height: 24px; font-size: 12px; border-radius: 6px; border: 1px solid #8d6e3a; background: #fff; color: #222; }
+#testerCellRow .td-go { height: 24px; padding: 0 10px; border-radius: 6px; border: 1px solid #b07800; background: linear-gradient(#fff3b0, #ffca28); color: #4a2c00; font-weight: 800; cursor: pointer; }
+body.spectator #testerCellRow { display: none !important; }
+
+body.board-3d .amb-gif-overlay, body.board-3dp .amb-gif-overlay { transform-style: flat; }
+/* Kalėjimo GIF – mėlynas (policija), lankytojo – auksinis */
+.amb-gif-overlay.cg-kalejimas .amb-gif-frame img { border-color: #1e5bd6; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(30,91,214,0.5); }
+.amb-gif-overlay.cg-kalejimas .amb-gif-cap { background: #1e5bd6; }
+.amb-gif-overlay.cg-lankytojas .amb-gif-frame img { border-color: #c9a84c; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(201,168,76,0.5); }
+.amb-gif-overlay.cg-lankytojas .amb-gif-cap { background: #8a6d1f; }
+/* Geležinkelio stoties GIF – tamsiai žalias */
+.amb-gif-overlay.cg-gelezinkelis .amb-gif-frame img { border-color: #2e7d32; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(46,125,50,0.5); }
+.amb-gif-overlay.cg-gelezinkelis .amb-gif-cap { background: #2e7d32; }
+/* Latrų baro GIF – gintarinis (alaus) */
+.amb-gif-overlay.cg-latru .amb-gif-frame img { border-color: #e08a00; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(224,138,0,0.5); }
+.amb-gif-overlay.cg-latru .amb-gif-cap { background: #b86e00; }
+/* Baseino GIF – vandens mėlynas */
+.amb-gif-overlay.cg-baseinas .amb-gif-frame img { border-color: #0288d1; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(2,136,209,0.5); }
+.amb-gif-overlay.cg-baseinas .amb-gif-cap { background: #0277bd; }
+/* Taksi GIF – geltonas */
+.amb-gif-overlay.cg-taksi .amb-gif-frame img { border-color: #fbc02d; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(251,192,45,0.55); }
+.amb-gif-overlay.cg-taksi .amb-gif-cap { background: #f9a825; color: #1a1a1a; }
+/* Elektros GIF – elektros mėlyna/geltona, Pirties – medžio ruda */
+.amb-gif-overlay.cg-elektra .amb-gif-frame img { border-color: #ffd600; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 34px rgba(255,214,0,0.6); }
+.amb-gif-overlay.cg-elektra .amb-gif-cap { background: #1a237e; color: #ffd600; }
+.amb-gif-overlay.cg-pirtis .amb-gif-frame img { border-color: #a0522d; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(255,112,67,0.5); }
+.amb-gif-overlay.cg-pirtis .amb-gif-cap { background: #8d4a26; }
+/* Uosto GIF – jūros tamsiai mėlynas, Vandens – žydras, Autobusų stoties – žalsvai mėlynas */
+.amb-gif-overlay.cg-uostas .amb-gif-frame img { border-color: #0d47a1; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(13,71,161,0.55); }
+.amb-gif-overlay.cg-uostas .amb-gif-cap { background: #0d47a1; }
+.amb-gif-overlay.cg-vanduo .amb-gif-frame img { border-color: #29b6f6; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(41,182,246,0.55); }
+.amb-gif-overlay.cg-vanduo .amb-gif-cap { background: #0288d1; }
+.amb-gif-overlay.cg-autobusai .amb-gif-frame img { border-color: #00897b; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(0,137,123,0.5); }
+.amb-gif-overlay.cg-autobusai .amb-gif-cap { background: #00796b; }
+/* Paplūdimio GIF – smėlio/jūros, Gimtadienio – šventinis rožinis */
+.amb-gif-overlay.cg-papludimys .amb-gif-frame img { border-color: #ffb74d; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(0,188,212,0.5); }
+.amb-gif-overlay.cg-papludimys .amb-gif-cap { background: #00acc1; }
+.amb-gif-overlay.cg-gimtadienis .amb-gif-frame img { border-color: #ec407a; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 34px rgba(236,64,122,0.55); }
+.amb-gif-overlay.cg-gimtadienis .amb-gif-cap { background: #d81b60; }
+/* START GIF – auksinis, Dujų – liepsnos oranžinė */
+.amb-gif-overlay.cg-startas .amb-gif-frame img { border-color: #ffd700; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 36px rgba(255,215,0,0.6); }
+.amb-gif-overlay.cg-startas .amb-gif-cap { background: linear-gradient(145deg, #ffd700, #f0b400); color: #1a3b1a; }
+.amb-gif-overlay.cg-dujos .amb-gif-frame img { border-color: #ff6d00; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 32px rgba(255,109,0,0.55); }
+.amb-gif-overlay.cg-dujos .amb-gif-cap { background: #e65100; }
+/* Oro uosto GIF – dangaus mėlynas, SPA – levandų violetinis */
+.amb-gif-overlay.cg-oro-uostas .amb-gif-frame img { border-color: #42a5f5; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(66,165,245,0.55); }
+.amb-gif-overlay.cg-oro-uostas .amb-gif-cap { background: #1e88e5; }
+.amb-gif-overlay.cg-spa .amb-gif-frame img { border-color: #ab47bc; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(171,71,188,0.5); }
+.amb-gif-overlay.cg-spa .amb-gif-cap { background: #8e24aa; }

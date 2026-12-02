@@ -1230,12 +1230,17 @@ socket.on('buyConfirmed', (data) => {
             if (result.action === 'go_to_jail' || data.inJail) playPoliceVanEffect(data.playerId, 42);   // garsai – mašinėlėje
             else playSoundForPlayer('jail_in', data.playerId, true);
         }
-        else if (fieldId === 16) playSoundForPlayer('jail', data.playerId);
+        else if (fieldId === 16) {
+            playSoundForPlayer('jail', data.playerId);
+            const vp = centerGifPlayer(data.playerId);
+            if (!data.inJail && !(vp && vp.inJail)) { try { showCenterGif('lankytojas', vp); } catch (e) {} }
+        }
         if (fieldId === 0 && typeof fxStart3 === 'function') {   // 🏁 sustojo ant START
             const md = result.messageData || (result.result && result.result.messageData) || {};
             try { fxStart3(0, md.bonus || 300); } catch (e) {}
         }
         if (typeof playCellEffect === 'function') playCellEffect(fieldId);   // 🎬 langelio efektas (jei yra)
+        if (CELL_CENTER_GIFS[fieldId]) { try { const gk = cellCenterGifKind(fieldId); if (gk) showCenterGif(gk, centerGifPlayer(data.playerId)); } catch (e) {} }   // 🎬 GIF lentos centre
         
         // 🆕 NUOMOS GARSAI (mokėjimas arba gavimas)
         if (result.action === 'pay_rent') {
@@ -5602,6 +5607,7 @@ FX_SVG.police = '<svg viewBox="0 0 100 58" xmlns="http://www.w3.org/2000/svg">' 
 // fromId – langelis, iš kurio paimama figūrėlė (42, po 3 dublių – bet kur, laimės ratas – 4)
 // 🔊 Garsai: paimant – „kalejimas_paima“ (keliauk-i-kaleima.mp3), atvežus – „jail_in“
 function playPoliceVanEffect(pid, fromId = 42) {
+    try { showCenterGif('kalejimas', centerGifPlayer(pid)); } catch (e) {}
     const fallback = () => {
         window.animatingPlayers = (window.animatingPlayers || []).filter(id => id !== pid);
         try { playSoundForPlayer('jail_in', pid, true); } catch (e) {}
@@ -5735,6 +5741,104 @@ FX_SVG.ambulance = '<svg viewBox="0 0 100 58" xmlns="http://www.w3.org/2000/svg"
     '<circle cx="20" cy="46" r="7.5" fill="#222"/><circle cx="20" cy="46" r="3.2" fill="#bbb"/>' +
     '<circle cx="78" cy="46" r="7.5" fill="#222"/><circle cx="78" cy="46" r="3.2" fill="#bbb"/></svg>';
 
+// 🎬 GIF LENTOS CENTRE (per visus 6 centrinius langelius). Kiekvienas – 9 kadrai × 0,7 s ≈ 6,3 s
+//   greitoji   – greitoji veža į LIGONINĘ (#13)
+//   kalejimas  – žaidėją sodina į kalėjimą (#42, 3 dubliai, kortelė)
+//   lankytojas – žaidėjas tik lankosi KALĖJIME (#16)
+const CENTER_GIFS = {
+    greitoji:   { url: 'images/greitoji.gif',   ms: 6300, ar: 1.79, icon: '🚑', key: 'fx.ambulanceCaption', text: 'vežamas į ligoninę' },
+    kalejimas:  { url: 'images/kalejimas.gif',  ms: 6300, ar: 1.51, icon: '🚓', key: 'fx.jailCaption',      text: 'sodinamas į kalėjimą' },
+    lankytojas: { url: 'images/lankytojas.gif', ms: 6300, ar: 1.50, icon: '👀', key: 'fx.visitCaption',     text: 'lankosi kalėjime' },
+    gelezinkelis: { url: 'images/gelezinkelis.gif', ms: 6300, ar: 1.51, icon: '🚆', key: 'fx.trainCaption', text: 'atvyko į geležinkelio stotį' },
+    latru1: { url: 'images/latru-baras-1.gif', ms: 6300, ar: 1.5, icon: '🍺', key: 'fx.barCaption', text: 'užsuko į Latrų barą', cls: 'latru' },
+    latru2: { url: 'images/latru-baras-2.gif', ms: 6300, ar: 1.5, icon: '🍺', key: 'fx.barCaption', text: 'užsuko į Latrų barą', cls: 'latru' },
+    baseinas: { url: 'images/baseinas.gif', ms: 6300, ar: 1.5, icon: '🏊', key: 'fx.poolCaption', text: 'atėjo į baseiną' },
+    taksi: { url: 'images/taksi.gif', ms: 6300, ar: 1.5, icon: '🚕', key: 'fx.taxiCaption', text: 'kviečiasi taksi' },
+    elektra: { url: 'images/elektra.gif', ms: 6300, ar: 1.5, icon: '⚡', key: 'fx.electricCaption', text: 'užsuko į elektrinę' },
+    pirtis: { url: 'images/pirtis.gif', ms: 6300, ar: 1.5, icon: '🧖', key: 'fx.saunaCaption', text: 'kaitinasi pirtyje' },
+    uostas1: { url: 'images/uostas-1.gif', ms: 6300, ar: 1.5, icon: '⚓', key: 'fx.portCaption', text: 'atplaukė į uostą', cls: 'uostas' },
+    uostas2: { url: 'images/uostas-2.gif', ms: 6300, ar: 1.5, icon: '⚓', key: 'fx.portCaption', text: 'atplaukė į uostą', cls: 'uostas' },
+    vanduo1: { url: 'images/vanduo-1.gif', ms: 6300, ar: 1.5, icon: '💧', key: 'fx.waterCaption', text: 'užsuko į vandentiekį', cls: 'vanduo' },
+    vanduo2: { url: 'images/vanduo-2.gif', ms: 6300, ar: 1.5, icon: '💧', key: 'fx.waterCaption', text: 'užsuko į vandentiekį', cls: 'vanduo' },
+    autobusai: { url: 'images/autobusai.gif', ms: 6300, ar: 1.5, icon: '🚌', key: 'fx.busCaption', text: 'atvyko į autobusų stotį' },
+    papludimys: { url: 'images/papludimys.gif', ms: 6300, ar: 1.5, icon: '🏖️', key: 'fx.beachCaption', text: 'ilsisi paplūdimyje' },
+    gimtadienis: { url: 'images/gimtadienis.gif', ms: 6300, ar: 1.5, icon: '🎂', key: 'fx.birthdayCaption', text: 'švenčia gimtadienį!' },
+    startas: { url: 'images/startas.gif', ms: 6300, ar: 1.5, icon: '🏁', key: 'fx.startCaption', text: 'sustojo ant START – €300!' },
+    dujos: { url: 'images/dujos.gif', ms: 6300, ar: 1.5, icon: '🔥', key: 'fx.gasCaption', text: 'užsuko į dujų tiekėją' },
+    'oro-uostas': { url: 'images/oro-uostas.gif', ms: 6300, ar: 1.5, icon: '✈️', key: 'fx.airportCaption', text: 'atvyko į oro uostą' },
+    spa: { url: 'images/spa.gif', ms: 6300, ar: 1.5, icon: '💆', key: 'fx.spaCaption', text: 'atsipalaiduoja SPA' }
+};
+// Langeliai, ant kurių atsistojus rodomas GIF (langelio nr. → GIF arba keli GIF, rodomi pakaitomis)
+const CELL_CENTER_GIFS = { 0: 'startas', 2: 'dujos', 8: 'oro-uostas', 11: 'spa', 19: 'gelezinkelis', 21: ['latru1', 'latru2'], 24: 'baseinas', 26: 'taksi', 28: 'elektra', 32: 'pirtis', 37: ['uostas1', 'uostas2'], 44: ['vanduo1', 'vanduo2'], 46: 'autobusai', 48: 'papludimys', 50: 'gimtadienis' };
+const cellGifTurn = {};
+function cellCenterGifKind(fieldId) {
+    const v = CELL_CENTER_GIFS[fieldId];
+    if (!Array.isArray(v)) return v;
+    // Pakaitomis: 1, 2, 1, 2… (praleidžiami GIF, kurių failo nėra)
+    for (let k = 0; k < v.length; k++) {
+        const i = (cellGifTurn[fieldId] || 0) % v.length;
+        cellGifTurn[fieldId] = i + 1;
+        if (!CENTER_GIFS[v[i]] || !CENTER_GIFS[v[i]].missing) return v[i];
+    }
+    return null;
+}
+const centerGifBlobs = {};
+let centerGifShowCount = 0;
+let centerGifLast = { kind: '', at: 0 };
+function preloadCenterGifs() {
+    if (!window.fetch) return;
+    Object.keys(CENTER_GIFS).forEach(kind => {
+        if (centerGifBlobs[kind]) return;
+        fetch(CENTER_GIFS[kind].url).then(r => {
+            if (!r.ok) { CENTER_GIFS[kind].missing = true; return null; }   // failo nėra – šio GIF nerodom
+            return r.blob();
+        }).then(b => { if (b) { centerGifBlobs[kind] = URL.createObjectURL(b); CENTER_GIFS[kind].missing = false; } }).catch(() => {});
+    });
+}
+function showCenterGif(kind, player) {
+    const cfg = CENTER_GIFS[kind];
+    const board = document.getElementById('board');
+    const center = board && board.querySelector('.row-middle-center');
+    if (!cfg || !center || cfg.missing) return;
+    // Tas pats GIF tam pačiam įvykiui nerodomas du kartus iš eilės
+    if (centerGifLast.kind === kind && Date.now() - centerGifLast.at < 2500) return;
+    centerGifLast = { kind, at: Date.now() };
+    board.querySelectorAll('.amb-gif-overlay').forEach(el => el.remove());
+    // Centro vieta lentos koordinatėmis (veikia ir 2D, ir 3D)
+    let x = 0, y = 0, e = center;
+    while (e && e !== board) { x += e.offsetLeft; y += e.offsetTop; e = e.offsetParent; }
+    if (e !== board) {
+        const r = center.getBoundingClientRect(), br = board.getBoundingClientRect();
+        x = r.left - br.left; y = r.top - br.top;
+    }
+    const ov = document.createElement('div');
+    ov.className = 'amb-gif-overlay cg-' + (cfg.cls || kind);
+    Object.assign(ov.style, { left: x + 'px', top: y + 'px', width: center.offsetWidth + 'px', height: center.offsetHeight + 'px' });
+    // Kiekvieną kartą GIF prasideda nuo pirmo kadro (nauja nuoroda į tą patį jau atsisiųstą failą)
+    centerGifShowCount++;
+    const src = centerGifBlobs[kind] ? `${centerGifBlobs[kind]}#${centerGifShowCount}` : `${cfg.url}?r=${centerGifShowCount}`;
+    const name = player && player.name ? escapeHtml(player.name) : '';
+    ov.innerHTML = `<div class="amb-gif-frame">
+            <img src="${src}" alt="" style="--ar:${cfg.ar || 1.6}">
+            ${name ? `<div class="amb-gif-cap">${cfg.icon} <strong>${name}</strong> ${escapeHtml(tt(cfg.key, cfg.text))}</div>` : ''}
+        </div>`;
+    board.appendChild(ov);
+    // Tikras paveikslėlio santykis (kad tilptų bet kokio dydžio GIF)
+    const im = ov.querySelector('img');
+    if (im) im.addEventListener('load', () => { if (im.naturalWidth && im.naturalHeight) im.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(3)); }, { once: true });
+    requestAnimationFrame(() => ov.classList.add('show'));
+    setTimeout(() => {
+        ov.classList.remove('show');
+        setTimeout(() => ov.remove(), 450);
+    }, cfg.ms);
+}
+function showAmbulanceGif(player) { showCenterGif('greitoji', player); }
+function centerGifPlayer(pid) {
+    return gameState && gameState.players ? gameState.players.find(p => p.id === pid) : null;
+}
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', preloadCenterGifs);
+else preloadCenterGifs();
+
 function playAmbulanceRide(pid, fromPos, toPos) {
     return new Promise(resolve => {
         const board = document.getElementById('board');
@@ -5757,6 +5861,8 @@ function playAmbulanceRide(pid, fromPos, toPos) {
         const cellS = Math.min(firstCell.offsetWidth, firstCell.offsetHeight) || 68;
         const vw = Math.max(62, Math.min(110, cellS * 1.0));
         hidePlayerDot(pid);
+        // 🎬 Lentos viduryje (per visus 6 centrinius langelius) rodomas greitosios GIF
+        try { showAmbulanceGif(player); } catch (e) {}
 
         const wrap = document.createElement('div');
         wrap.className = 'fx-layer pv-fx amb-fx';
@@ -12847,7 +12953,7 @@ function showSpectatorBar(gid) {
 // ============================================================
 function ensureTesterDiceRow() {
     let row = document.getElementById('testerDiceRow');
-    if (!window.__canTestDice || window.__spectator) { if (row) row.remove(); return; }
+    if (!window.__canTestDice || window.__spectator) { if (row) row.remove(); const cr = document.getElementById('testerCellRow'); if (cr) cr.remove(); return; }
     const rb = document.getElementById('rollBtn');
     if (!rb || !rb.parentNode) return;
     if (row) return;
@@ -12877,6 +12983,28 @@ function ensureTesterDiceRow() {
     };
     row.querySelector('.td-go').onclick = go;
     row.querySelector('.td-in').addEventListener('keydown', (e) => { if (e.key === 'Enter') go(); });
+
+    // 🧪 Langelio testas: pasirenki langelį ir figūrėlė perkeliama ant jo (suveikia langelio efektas)
+    const cellRow = document.createElement('div');
+    cellRow.id = 'testerCellRow';
+    cellRow.innerHTML = '<span class="td-lbl" title="' + escapeHtml(tt('tester.cellTitle', 'Testinis perkėlimas ant langelio')) + '">🎯</span>' +
+        '<select class="td-sel"></select><button type="button" class="td-go td-cell-go"></button>';
+    row.parentNode.insertBefore(cellRow, row.nextSibling);
+    cellRow.querySelector('.td-cell-go').textContent = tt('tester.go', 'Eiti');
+    const sel = cellRow.querySelector('.td-sel');
+    const fillSel = () => {
+        const b = (gameState && gameState.board) || [];
+        if (!b.length || sel.options.length === b.length) return;
+        sel.innerHTML = b.map((f, i) => `<option value="${i}">${i} – ${escapeHtml(f.name || '')}</option>`).join('');
+        sel.value = '13';
+    };
+    fillSel();
+    sel.addEventListener('focus', fillSel);
+    cellRow.querySelector('.td-cell-go').onclick = () => {
+        fillSel();
+        if (!gameState || gameState.currentTurn !== playerId) { row.querySelector('.td-info').textContent = tt('tester.notTurn', 'Ne tavo eilė'); return; }
+        socket.emit('debugField', { fieldId: parseInt(sel.value, 10) });
+    };
 }
 // Žaidimo lenta perpiešiama – eilutę atkuriam
 setInterval(() => { if (window.__canTestDice && !document.getElementById('testerDiceRow')) ensureTesterDiceRow(); }, 1500);

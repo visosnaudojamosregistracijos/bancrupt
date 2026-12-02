@@ -2228,8 +2228,9 @@ socket.on('movementFinished', () => {
         const game = games.get(socket.gameId);
         if (!game) return;
         const fieldId = data && parseInt(data.fieldId, 10);
-        if (![2, 4, 5, 8, 11, 13, 14, 19, 24, 28, 32, 37, 42, 44, 46, 48, 50].includes(fieldId)) return socket.emit('error', L('srv.game.neteisingas_langelis'));
-        const result = game.debugToField(socket.playerId, fieldId);
+        if (!Number.isInteger(fieldId) || fieldId < 0 || fieldId >= game.board.length) return socket.emit('error', L('srv.game.neteisingas_langelis'));
+        // 🧪 Leidžiama testuotojams (admin panelė → 🧪 Kauliukai) arba su BANCRUPT_TEST=1
+        const result = game.debugToField(socket.playerId, fieldId, socket.canTestDice === true);
         if (result.error) socket.emit('error', result.error);
         else io.to(socket.gameId).emit('gameState', game.getGameState());
     });

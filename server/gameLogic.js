@@ -1279,8 +1279,9 @@ class Game {
     }
 
     // 🧪 TESTAS: perkelti žaidėją ant nurodyto langelio ir apdoroti jį kaip įprastai (tik su BANCRUPT_TEST=1)
-    debugToField(playerId, target) {
-        if (!(typeof process !== 'undefined' && process.env && process.env.BANCRUPT_TEST === '1')) return { error: L('srv.game.testavimas_isjungtas') };
+    debugToField(playerId, target, allowed = false) {
+        const envTest = typeof process !== 'undefined' && process.env && process.env.BANCRUPT_TEST === '1';
+        if (!envTest && !allowed) return { error: L('srv.game.testavimas_isjungtas') };
         const player = this.getPlayerById(playerId);
         if (!player || this.currentTurn !== playerId) return { error: L('srv.game.ne_tavo_eile') };
         if (this.isRolling || this.waitingForBuy || this.pendingFieldPlayerId || this.waitingForTaxi || this.waitingForBuild || this.waitingForWheel) {
@@ -1294,7 +1295,10 @@ class Game {
         if (!Number.isInteger(to) || to < 0 || to >= this.board.length) return { error: L('srv.game.neteisingas_langelis') };
         player.position = to;
         this.pendingFieldPlayerId = playerId;
+        // 🧪 Visi prie stalo mato, kad tai testinis perkėlimas
+        this.addMessageKey('game.testField', { player: player.name, field: this.board[to].name });
         if (this.emitFunction) {
+            this.emitFunction('message', { key: 'game.testField', data: { player: player.name, field: this.board[to].name } });
             this.emitFunction('debugMove', { playerId: player.id, from, to });
         }
         setTimeout(() => this.finishTaxiRide(playerId), 900 + ((to - from + 52) % 52) * 70);
