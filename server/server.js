@@ -11,6 +11,7 @@ const path = require('path');
 const os = require('os');
 const Game = require('./gameLogic');
 const db = require('./db');
+const pausedGames = require('./pausedGames');   // ⏸️ žaidimo pauzė
 const { RateLimiterMemory } = require('rate-limiter-flexible');
 const { v4: uuidv4 } = require('uuid');           // 🆕 PRIDĖTA
 const visitStats = require('./visitStats');      // 📊 lankytojai be slapukų
@@ -439,6 +440,15 @@ function stopBotLoop(gameId) {
     }
 }
 
+
+// ⏸️ Žaidimo įvykių siuntimas į kambarį (naudojama atkuriant sustabdytą žaidimą)
+function attachGameEmit(game, gameId) {
+    game.setEmitFunction((event, data, targetSocketId) => {
+        if (event === 'gameFinished') visitStats.trackGame('finished');
+        if (targetSocketId) io.to(targetSocketId).emit(event, data);
+        else io.to(gameId).emit(event, data);
+    });
+}
 
 // ============================================
 // 🤖 BOTŲ CIKLAS
@@ -2283,6 +2293,130 @@ socket.on('movementFinished', () => {
     // ============================================
     // PASITRAUKIMAS
     // ============================================
+    // ============================================
+    // ⏸️ PAUZĖ (1 etapas: tik registruotas žaidėjas su botais)
+    // Žaidimas išsaugomas DB, laikmačiai sustoja, stalas uždaromas. Tęsti galima vėliau
+    // iš „⏸️ Mano žaidimai“ – net ir po serverio perkrovimo. Saugoma 30 d.
+    // ============================================
+    socket.on('pauseGame', async () => {
+        if (!await checkSocketRateLimit(socket, 'pauseGame')) return;
+        const gid = socket.gameId;
+        const game = gid ? games.get(gid) : null;
+        if (!game) { socket.emit('pauseFailed', L('srv.pause.notInGame')); return; }
+        const reason = pausedGames.pauseBlockReason(game, socket.playerId, socket.userId, L);
+        if (reason) { socket.emit('pauseFailed', reason); return; }
+        try {
+            stopBotLoop(gid);
+            pausedGames.stopAllTimers(game);
+            if (game.tradingLogic && game.tradingLogic.trades) game.tradingLogic.trades.clear();
+            await pausedGames.save(db.pool, game);
+        } catch (err) {
+            console.error('❌ Nepavyko sustabdyti žaidimo:', err);
+            if (game.gameStarted && !game.gameFinished) { startBotLoop(gid); game.startTurnTimer(); }
+            socket.emit('pauseFailed', L('srv.pause.saveError'));
+            return;
+        }
+        games.delete(gid);
+        console.log(`⏸️ Žaidimas ${gid} sustabdytas ir išsaugotas`);
+        io.to(gid).emit('gamePaused', { gameId: gid });
+        try {
+            const sockets = await io.in(gid).fetchSockets();
+            sockets.forEach(s => { s.leave(gid); s.gameId = null; s.playerId = null; });
+        } catch (e) {}
+        socket.gameId = null; socket.playerId = null;
+        broadcastPublicGames();
+    });
+
+    // ⏸️ Mano sustabdyti žaidimai
+    socket.on('getMyGames', async () => {
+        if (!await checkSocketRateLimit(socket, 'getMyGames')) return;
+        if (!socket.userId) { socket.emit('myGames', { games: [], needLogin: true }); return; }
+        try {
+            const list = await pausedGames.listForUser(db.pool, socket.userId);
+            socket.emit('myGames', { games: list, keepDays: pausedGames.PAUSE_KEEP_DAYS });
+        } catch (err) {
+            console.error('❌ getMyGames klaida:', err);
+            socket.emit('myGames', { games: [], error: true });
+        }
+    });
+
+    // ⏸️ Ištrinti sustabdytą žaidimą
+    socket.on('deletePausedGame', async (data) => {
+        if (!await checkSocketRateLimit(socket, 'deletePausedGame')) return;
+        const gid = String((data && data.gameId) || '').slice(0, 12);
+        if (!socket.userId || !gid) return;
+        try {
+            const row = await pausedGames.load(db.pool, gid, socket.userId);
+            if (row) await pausedGames.remove(db.pool, gid);
+            const list = await pausedGames.listForUser(db.pool, socket.userId);
+            socket.emit('myGames', { games: list, keepDays: pausedGames.PAUSE_KEEP_DAYS });
+        } catch (err) { console.error('❌ deletePausedGame klaida:', err); }
+    });
+
+    // ▶️ Tęsti sustabdytą žaidimą
+    socket.on('resumeGame', async (data) => {
+        if (!await checkSocketRateLimit(socket, 'resumeGame')) return;
+        const savedId = String((data && data.gameId) || '').slice(0, 12);
+        if (!socket.userId) { socket.emit('resumeFailed', L('srv.pause.onlyRegistered')); return; }
+        if (socket.gameId && games.has(socket.gameId)) {
+            const cur = games.get(socket.gameId);
+            const me = cur.players.find(p => p.socketId === socket.id && !p.left && !p.kicked && !p.bankrupt);
+            if (me) { socket.emit('resumeFailed', L('srv.pause.leaveCurrent')); return; }
+        }
+        if (games.size >= LIMITS.MAX_TOTAL_GAMES) {
+            socket.emit('resumeFailed', L('srv.server.serveris_pilnas_max_stalu', { MAX_TOTAL_GAMES: LIMITS.MAX_TOTAL_GAMES }));
+            return;
+        }
+        let row;
+        try { row = await pausedGames.load(db.pool, savedId, socket.userId); }
+        catch (err) { console.error('❌ resumeGame klaida:', err); }
+        if (!row) { socket.emit('resumeFailed', L('srv.pause.notFound')); return; }
+
+        let game;
+        try { game = pausedGames.restore(row.state); }
+        catch (err) {
+            console.error('❌ Nepavyko atkurti žaidimo:', err);
+            socket.emit('resumeFailed', L('srv.pause.saveError'));
+            return;
+        }
+        const player = game.players.find(p => !p.isBot && String(p.userId) === String(socket.userId) && !p.left && !p.kicked && !p.bankrupt);
+        if (!player) { socket.emit('resumeFailed', L('srv.pause.notFound')); return; }
+
+        // Jei kodas jau užimtas – naujas kodas
+        let gid = String(row.game_id).toUpperCase();
+        while (games.has(gid)) gid = Math.floor(100000 + Math.random() * 900000).toString();
+        try { await pausedGames.remove(db.pool, row.game_id); } catch (e) {}
+
+        game.setGameId(gid);
+        attachGameEmit(game, gid);
+        game.lastActivity = Date.now();
+        player.socketId = socket.id;
+        player.isActive = true;
+        player.ip = socket.clientIp;
+        games.set(gid, game);
+
+        socket.join(gid);
+        socket.gameId = gid;
+        socket.playerId = player.id;
+
+        const cur = game.getPlayerById(game.currentTurn);
+        if (cur && !cur.isBot) game.startTurnTimer();
+        startBotLoop(gid);
+        console.log(`▶️ Žaidimas ${gid} pratęstas (${player.name})`);
+
+        socket.emit('gameResumed', {
+            gameId: gid,
+            playerId: player.id,
+            player: Object.assign({}, player, { token: player.token })
+        });
+        io.to(gid).emit('gameState', game.getGameState());
+        io.to(gid).emit('message', L('srv.pause.resumedMsg', { player: player.name }));
+        try { socket.emit('centerCells', await db.getCenterCells()); } catch (e) {}
+        try { socket.emit('soundSettings', await db.getSoundSettings()); } catch (e) {}
+        try { socket.emit('soundFiles', await db.getSoundFiles()); } catch (e) {}
+        try { socket.emit('boardSettings', await db.getBoardSettings()); } catch (e) {}
+    });
+
     socket.on('leaveGame', () => {
         console.log('🏃 GAUTA leaveGame UŽKLAUSA:', { socketId: socket.id, playerId: socket.playerId });
         
@@ -2425,7 +2559,13 @@ if (typeof process.on === 'function') {
 const PORT = process.env.PORT || 3000;
 
 db.initDatabase().then(async () => {
-    await visitStats.init(db.pool);                    // ← Pridėta "async"
+    await visitStats.init(db.pool);
+    try {
+        await pausedGames.init(db.pool);
+        await pausedGames.cleanup(db.pool);
+        setInterval(() => pausedGames.cleanup(db.pool).catch(e => console.error('❌ pauzių valymas:', e)), 6 * 3600 * 1000);
+        console.log('⏸️ Žaidimų pauzė aktyvi');
+    } catch (err) { console.error('❌ paused_games lentelė:', err); }                    // ← Pridėta "async"
     // 🆕 Įkelti board cache iš DB
     const Game = require('./gameLogic');                // ← NAUJA
     await Game.loadBoardCache();                        // ← NAUJA

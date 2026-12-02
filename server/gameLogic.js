@@ -3798,4 +3798,4 @@ this.addMessageKey('game.paidJailFine', {
 
 module.exports = Game;
 module.exports.loadBoardCache = loadBoardCache;
-module.exports.getBoardCache = getBoardCache;
+module.exports.getBoardCache = getBoardCache;module.exports.hidePrivatePlayerFields = hidePrivatePlayerFields;

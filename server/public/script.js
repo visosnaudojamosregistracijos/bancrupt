@@ -207,6 +207,35 @@ function initSocket() {
         enterGame();
     });
 
+    // ⏸️ PAUZĖ
+    socket.on('gamePaused', () => {
+        try { clearCell5Queue(); } catch (e) {}
+        localStorage.removeItem('bancrupt_gameId');
+        localStorage.removeItem('bancrupt_playerToken');
+        document.querySelectorAll('.modal, .modal-overlay').forEach(m => { m.style.display = 'none'; });
+        playerId = null; gameId = null; gameState = null; myPlayer = null; isMyTurn = false;
+        if (typeof goToLanding === 'function') goToLanding(); else if (typeof goToMenu === 'function') goToMenu();
+        setTimeout(() => { alert(t('pause.pausedAlert')); }, 200);
+    });
+    socket.on('pauseFailed', (msg) => { playErrorSound(); alert('⏸️ ' + msg); });
+    socket.on('resumeFailed', (msg) => { playErrorSound(); alert('▶️ ' + msg); if (typeof openMyGames === 'function') openMyGames(); });
+    socket.on('myGames', (d) => renderMyGames(d || {}));
+    socket.on('gameResumed', (data) => {
+        gameId = data.gameId;
+        playerId = data.playerId;
+        myPlayer = data.player;
+        localStorage.setItem('bancrupt_gameId', data.gameId);
+        localStorage.setItem('bancrupt_playerToken', data.player.token);
+        const buyChoice = document.getElementById('buyChoice');
+        if (buyChoice) buyChoice.style.display = 'none';
+        document.querySelectorAll('.modal, .modal-overlay').forEach(m => { m.style.display = 'none'; });
+        if (typeof closeMyGames === 'function') closeMyGames();
+        const gid = document.getElementById('gameIdDisplay');
+        if (gid) gid.textContent = '📋 ID: ' + data.gameId;
+        playStartSound();
+        enterGame();
+    });
+
     // 🧪 Testuotojas (administratoriaus leidimas) – gali išmesti pasirinktą skaičių
     socket.on('testerInfo', (d) => {
         window.__canTestDice = !!(d && d.canTestDice);
@@ -10318,6 +10347,18 @@ if (tradeBtn) {
 
 document.getElementById('bankruptBtn').disabled = isBankrupt || isLeft || isKicked || !myPlayer || !myPlayer.isActive;
 
+// ⏸️ Pauzė: tik prisijungusiam žaidėjui, kai prie stalo – tik botai
+const pauseBtn = document.getElementById('pauseBtn');
+if (pauseBtn) {
+    const loggedIn = !!localStorage.getItem('bancrupt_token');
+    const others = (state.players || []).filter(p => myPlayer && p.id !== myPlayer.id && !p.left && !p.kicked && !p.bankrupt);
+    const onlyBots = others.length > 0 && others.every(p => p.isBot);
+    const canShow = loggedIn && onlyBots && state.gameStarted && !isBankrupt && !isLeft && !isKicked && !window.__spectator;
+    pauseBtn.style.display = canShow ? '' : 'none';
+    pauseBtn.disabled = !isMyTurn || !!window.__rolledThisTurn || !!(state.isRolling || state.waitingForBuy || state.taxiOffer || state.buildWindow || state.wheel || state.pendingFieldPlayerId);
+    pauseBtn.title = pauseBtn.disabled ? t('pause.waitTurnTip') : '';
+}
+
 const jailBtn = document.getElementById('jailBtn');
 if (jailBtn) {
     if (isMyTurn && !isBankrupt && !isLeft && !isKicked && !isDebtor && myPlayer && myPlayer.inJail) {
@@ -13148,4 +13189,65 @@ async function stSetLang(l) {
     noMoneyRx = null;
     const t = document.getElementById('settingsTitle'); if (t) t.textContent = tt('settings.title', '⚙️ Nustatymai');
     renderSettingsModal();
+}
+
+
+// ============================================
+// ⏸️ PAUZĖ IR „MANO ŽAIDIMAI“
+// ============================================
+function pauseGame() {
+    if (!socket || !gameId) return;
+    if (!confirm(t('pause.confirm'))) return;
+    socket.emit('pauseGame');
+}
+
+function openMyGames() {
+    const m = document.getElementById('myGamesModal');
+    if (!m) return;
+    m.style.display = 'flex';
+    const list = document.getElementById('myGamesList');
+    if (list) list.innerHTML = '<div class="mg-empty">' + t('common.loading') + '</div>';
+    if (socket) socket.emit('getMyGames');
+}
+
+function closeMyGames() {
+    const m = document.getElementById('myGamesModal');
+    if (m) m.style.display = 'none';
+}
+
+function mgEsc(v) {
+    return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+function renderMyGames(d) {
+    const list = document.getElementById('myGamesList');
+    if (!list) return;
+    if (d.needLogin) { list.innerHTML = '<div class="mg-empty">' + t('pause.needLogin') + '</div>'; return; }
+    const games = d.games || [];
+    if (!games.length) { list.innerHTML = '<div class="mg-empty">' + t('pause.noGames') + '</div>'; return; }
+    const lang = (typeof getLang === 'function' ? getLang() : (localStorage.getItem('bancrupt_lang') || 'lt'));
+    const fmt = (x) => { try { return new Date(x).toLocaleString(lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+    list.innerHTML = games.map(g => {
+        const s = g.summary || {};
+        const players = (s.players || []).map(p =>
+            '<span class="mg-pl' + (p.bankrupt ? ' mg-out' : '') + '"><i style="background:' + mgEsc(p.color || '#999') + '"></i>' +
+            (p.isBot ? '🤖 ' : '👤 ') + mgEsc(p.name) + ' <b>' + (p.bankrupt ? '💀' : Number(p.money || 0).toLocaleString() + ' €') + '</b></span>'
+        ).join('');
+        const daysLeft = Math.max(0, Math.ceil((new Date(g.expiresAt) - Date.now()) / 86400000));
+        return '<div class="mg-item">' +
+            '<div class="mg-head"><span class="mg-id">🎲 ' + mgEsc(g.gameId) + '</span><span class="mg-date">⏸️ ' + fmt(g.pausedAt) + '</span></div>' +
+            '<div class="mg-players">' + players + '</div>' +
+            '<div class="mg-foot"><span class="mg-left">' + tf('pause.daysLeft', { days: daysLeft }) + '</span>' +
+            '<span class="mg-actions"><button type="button" class="mg-del" data-del="' + mgEsc(g.gameId) + '">🗑️ ' + t('pause.delete') + '</button>' +
+            '<button type="button" class="mg-resume" data-resume="' + mgEsc(g.gameId) + '">▶️ ' + t('pause.resume') + '</button></span></div>' +
+            '</div>';
+    }).join('');
+    list.querySelectorAll('[data-resume]').forEach(b => b.onclick = () => {
+        b.disabled = true;
+        socket.emit('resumeGame', { gameId: b.getAttribute('data-resume') });
+    });
+    list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
+        if (!confirm(t('pause.deleteConfirm'))) return;
+        socket.emit('deletePausedGame', { gameId: b.getAttribute('data-del') });
+    });
 }
