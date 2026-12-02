@@ -7615,11 +7615,13 @@ body.cmp .ctrl-settings-btn { width: 24px; height: 24px; font-size: 18px; line-h
 
 /* 🎬 Greitosios GIF lentos centre – per visus 6 centrinius langelius */
 .amb-gif-overlay {
-    position: absolute; z-index: 950; pointer-events: none;
-    transform: translateZ(36px); /* 3D režime – virš centrinių langelių (jie pakelti 4px) */
+    position: absolute; z-index: 880; pointer-events: none;
+    /* Virš centrinių langelių (jie pakelti 4px), bet PO langelių efektais (gas 900/30px, vx 940/30px, fx 945/32px, ap 950/34px) */
+    transform: translateZ(16px);
     display: flex; align-items: center; justify-content: center;
     padding: 2%; box-sizing: border-box;
-    background: rgba(8, 20, 14, 0.82);
+    background: #0b1f14;
+    overflow: hidden;
     container-type: size;
     border-radius: 12px;
     opacity: 0; transition: opacity .4s ease;
@@ -7698,3 +7700,15 @@ body.board-3d .amb-gif-overlay, body.board-3dp .amb-gif-overlay { transform-styl
 .amb-gif-overlay.cg-oro-uostas .amb-gif-cap { background: #1e88e5; }
 .amb-gif-overlay.cg-spa .amb-gif-frame img { border-color: #ab47bc; box-shadow: 0 0 0 3px rgba(255,255,255,0.9), 0 12px 40px rgba(0,0,0,0.6), 0 0 30px rgba(171,71,188,0.5); }
 .amb-gif-overlay.cg-spa .amb-gif-cap { background: #8e24aa; }
+
+/* Fonas – ta pati nuotrauka, išblukinta ir patamsinta (vietoj pilko permatomo sluoksnio) */
+.amb-gif-overlay .amb-gif-bg {
+    position: absolute; inset: -40px; width: calc(100% + 80px); height: calc(100% + 80px);
+    object-fit: cover; filter: blur(22px) brightness(0.45) saturate(1.2);
+    transform: scale(1.05); pointer-events: none; z-index: 0;
+    border: none !important; box-shadow: none !important; background: none !important; border-radius: 0 !important;
+}
+.amb-gif-overlay .amb-gif-frame { z-index: 1; }
+/* 3D ir 3D+ režimuose – be fono, tik pati nuotrauka su rėmeliu (2D lieka su išblukintu fonu) */
+body.board-3d .amb-gif-overlay, body.board-3dp .amb-gif-overlay { background: transparent; }
+body.board-3d .amb-gif-overlay .amb-gif-bg, body.board-3dp .amb-gif-overlay .amb-gif-bg { display: none; }

@@ -5818,13 +5818,14 @@ function showCenterGif(kind, player) {
     centerGifShowCount++;
     const src = centerGifBlobs[kind] ? `${centerGifBlobs[kind]}#${centerGifShowCount}` : `${cfg.url}?r=${centerGifShowCount}`;
     const name = player && player.name ? escapeHtml(player.name) : '';
-    ov.innerHTML = `<div class="amb-gif-frame">
-            <img src="${src}" alt="" style="--ar:${cfg.ar || 1.6}">
+    ov.innerHTML = `<img class="amb-gif-bg" src="${src}" alt="" aria-hidden="true">
+        <div class="amb-gif-frame">
+            <img class="amb-gif-main" src="${src}" alt="" style="--ar:${cfg.ar || 1.6}">
             ${name ? `<div class="amb-gif-cap">${cfg.icon} <strong>${name}</strong> ${escapeHtml(tt(cfg.key, cfg.text))}</div>` : ''}
         </div>`;
     board.appendChild(ov);
     // Tikras paveikslėlio santykis (kad tilptų bet kokio dydžio GIF)
-    const im = ov.querySelector('img');
+    const im = ov.querySelector('img.amb-gif-main');
     if (im) im.addEventListener('load', () => { if (im.naturalWidth && im.naturalHeight) im.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(3)); }, { once: true });
     requestAnimationFrame(() => ov.classList.add('show'));
     setTimeout(() => {
