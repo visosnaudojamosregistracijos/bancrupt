@@ -7852,8 +7852,9 @@ function endTour() {
     try { localStorage.setItem(TOUR_KEY, '1'); } catch (e) {}
 }
 document.addEventListener('keydown', (e) => { if (tourUi.active && e.key === 'Escape') endTour(); });
-// Automatiškai – vieną kartą, kai pirmą kartą prasideda žaidimas
+// Gidas pats nebeiššoka (2026-12-02) – rodomas tik paspaudus „❓ Gidas“ kairėje panelėje
 function maybeAutoTour(state) {
+    return;
     if (window.__spectator) return;
     if (tourUi.autoTried || !state || !state.gameStarted) return;
     tourUi.autoTried = true;
@@ -7865,57 +7866,16 @@ function maybeAutoTour(state) {
 
 
 // ============================================================
-// 📊 GOOGLE ANALYTICS (GA4) + 🍪 SLAPUKŲ SUTIKIMAS (BDAR)
-// Be sutikimo – Consent Mode (be slapukų, anoniminiai signalai); paspaudus „Sutinku“ – pilna statistika.
-// Tik tikrame domene (ne peržiūroje).
+// 📊 GOOGLE ANALYTICS IŠJUNGTAS (2026-12-02) – jokių sekimo slapukų, todėl sutikimo nebeklausiama.
+// Lankomumą skaičiuoja pats žaidimo serveris. Funkcijos paliktos tuščios, kad kitas kodas nelūžtų.
 // ============================================================
-const GA_ID = 'G-BJJQVWVSC0';
-const GA_CONSENT_KEY = 'bancrupt_consent';
-const gaUi = { loaded: false };
-function gaConsent() { try { return localStorage.getItem(GA_CONSENT_KEY); } catch (e) { return null; } }
-function gaAllowedHost() {
-    const h = (location.hostname || '').toLowerCase();
-    return /(^|\.)bankrotuoju\.lt$/.test(h) || /(^|\.)bankro\.lt$/.test(h);
-}
-function gaLoad(granted) {
-    if (!gaAllowedHost()) return;
-    if (gaUi.loaded) {
-        if (granted) window.gtag('consent', 'update', { analytics_storage: 'granted' });
-        return;
-    }
-    gaUi.loaded = true;
-    window.dataLayer = window.dataLayer || [];
-    window.gtag = function () { window.dataLayer.push(arguments); };
-    // 🛡️ Google „Consent Mode“: be sutikimo – jokių slapukų, tik anoniminiai signalai,
-    // iš kurių Google apskaičiuoja apytikrį visų lankytojų skaičių. Reklama visada išjungta.
-    window.gtag('consent', 'default', {
-        analytics_storage: granted ? 'granted' : 'denied',
-        ad_storage: 'denied', ad_user_data: 'denied', ad_personalization: 'denied'
-    });
-    window.gtag('js', new Date());
-    window.gtag('config', GA_ID, { anonymize_ip: true });
-    let lang = 'lt';
-    try { lang = localStorage.getItem('bancrupt_lang') || 'lt'; } catch (e) {}
-    let token = null;
-    try { token = localStorage.getItem('bancrupt_token'); } catch (e) {}
-    window.gtag('set', 'user_properties', { game_lang: lang, user_type: token ? 'registered' : 'guest' });
-    const s = document.createElement('script');
-    s.async = true;
-    s.src = 'https://www.googletagmanager.com/gtag/js?id=' + GA_ID;
-    document.head.appendChild(s);
-}
-// Įvykis (siunčiamas tik jei sutikta ir GA įkeltas)
-function gaEvent(name, params) {
-    try { if (gaUi.loaded && typeof window.gtag === 'function') window.gtag('event', name, params || {}); } catch (e) {}
-}
-function gaSetConsent(yes) {
-    try { localStorage.setItem(GA_CONSENT_KEY, yes ? 'yes' : 'no'); } catch (e) {}
-    const b = document.getElementById('cookieBanner');
-    if (b) b.classList.remove('show');
-    if (yes) gaLoad(true);
-    else if (gaUi.loaded) {
-        try { window.gtag('consent', 'update', { analytics_storage: 'denied' }); } catch (e) {}
-        // atšaukus sutikimą – išjungiam rinkimą ir ištrinam GA slapukus
+function gaEvent() {}
+function gaSetConsent() {}
+function showCookieBanner() {}
+(function cleanupOldAnalytics() {
+    // Ištrinam anksčiau išsaugotą sutikimą ir senus Google Analytics slapukus
+    try { localStorage.removeItem('bancrupt_consent'); } catch (e) {}
+    try {
         document.cookie.split(';').forEach(c => {
             const n = c.split('=')[0].trim();
             if (/^_ga/.test(n)) {
@@ -7923,31 +7883,9 @@ function gaSetConsent(yes) {
                 [host, '.' + base, ''].forEach(d => { document.cookie = n + '=; Max-Age=0; path=/' + (d ? '; domain=' + d : ''); });
             }
         });
-    }
-}
-function showCookieBanner() {
-    let b = document.getElementById('cookieBanner');
-    if (!b) {
-        b = document.createElement('div');
-        b.id = 'cookieBanner';
-        b.setAttribute('role', 'dialog');
-        b.innerHTML = '<div class="cb-text"></div><div class="cb-btns"><button type="button" class="cb-no"></button><button type="button" class="cb-yes"></button></div>';
-        document.body.appendChild(b);
-        b.querySelector('.cb-yes').onclick = () => gaSetConsent(true);
-        b.querySelector('.cb-no').onclick = () => gaSetConsent(false);
-    }
-    b.querySelector('.cb-text').textContent = tt('cookie.text', '🍪 Naudojame „Google Analytics“ slapukus, kad matytume, kiek žmonių žaidžia ir kaip pagerinti žaidimą. Jokių reklamų.');
-    b.querySelector('.cb-yes').textContent = tt('cookie.yes', 'Sutinku');
-    b.querySelector('.cb-no').textContent = tt('cookie.no', 'Nesutinku');
-    b.classList.add('show');
-}
-(function initConsent() {
-    const go = () => {
-        const c = gaConsent();
-        gaLoad(c === 'yes');                   // visada įkeliam (be sutikimo – be slapukų)
-        if (c !== 'yes' && c !== 'no') setTimeout(showCookieBanner, 1200);
-    };
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go); else go();
+    } catch (e) {}
+    const old = document.getElementById('cookieBanner');
+    if (old) old.remove();
 })();
 
 // 🚕 TAKSI: langelio pasirinkimas lentoje
