@@ -5795,10 +5795,12 @@ const CENTER_GIFS = {
     startas: { url: 'images/startas.gif', ms: 6300, ar: 1.5, icon: '🏁', key: 'fx.startCaption', text: 'sustojo ant START – €300!' },
     dujos: { url: 'images/dujos.gif', ms: 6300, ar: 1.5, icon: '🔥', key: 'fx.gasCaption', text: 'užsuko į dujų tiekėją' },
     'oro-uostas': { url: 'images/oro-uostas.gif', ms: 6300, ar: 1.5, icon: '✈️', key: 'fx.airportCaption', text: 'atvyko į oro uostą' },
-    spa: { url: 'images/spa.gif', ms: 6300, ar: 1.5, icon: '💆', key: 'fx.spaCaption', text: 'atsipalaiduoja SPA' }
+    spa: { url: 'images/spa.gif', ms: 6300, ar: 1.5, icon: '💆', key: 'fx.spaCaption', text: 'atsipalaiduoja SPA' },
+    mokesciai: { url: 'images/mokesciai.gif', ms: 6300, ar: 1.54, icon: '💰', key: 'fx.taxCaption', text: 'sumokėjo mokesčius' },
+    siuksles: { url: 'images/siuksles.gif', ms: 6300, ar: 1.52, icon: '🗑️', key: 'fx.trashCaption', text: 'užsuko į šiukšlių išvežimą' }
 };
 // Langeliai, ant kurių atsistojus rodomas GIF (langelio nr. → GIF arba keli GIF, rodomi pakaitomis)
-const CELL_CENTER_GIFS = { 0: 'startas', 2: 'dujos', 8: 'oro-uostas', 11: 'spa', 19: 'gelezinkelis', 21: ['latru1', 'latru2'], 24: 'baseinas', 26: 'taksi', 28: 'elektra', 32: 'pirtis', 37: ['uostas1', 'uostas2'], 44: ['vanduo1', 'vanduo2'], 46: 'autobusai', 48: 'papludimys', 50: 'gimtadienis' };
+const CELL_CENTER_GIFS = { 0: 'startas', 2: 'dujos', 5: 'mokesciai', 8: 'oro-uostas', 11: 'spa', 14: 'siuksles', 19: 'gelezinkelis', 21: ['latru1', 'latru2'], 24: 'baseinas', 26: 'taksi', 28: 'elektra', 32: 'pirtis', 37: ['uostas1', 'uostas2'], 44: ['vanduo1', 'vanduo2'], 46: 'autobusai', 48: 'papludimys', 50: 'gimtadienis' };
 const cellGifTurn = {};
 function cellCenterGifKind(fieldId) {
     const v = CELL_CENTER_GIFS[fieldId];
@@ -6373,7 +6375,7 @@ function fxTax2(fieldId) {
     const cw = Math.max(170, c.L * 1.35), ch = cw * 0.62;
     const cx = c.ix * c.L * 0.75, cy = c.iy * c.L * 0.75;
     const card = fxEl(c, 'fx2-card',
-        `<div class="fx2-card-top"><span class="fx2-logo">VMI</span><span class="fx2-chip"></span></div>` +
+        `<div class="fx2-card-top"><span class="fx2-logo">${escapeHtml(t('cell.5.name'))}</span><span class="fx2-chip"></span></div>` +
         `<div class="fx2-card-lbl">${escapeHtml(tf('cli.vmi_tax_label'))}</div>` +
         `<div class="fx2-card-amt">−€<span class="fx2-num">0</span></div>` +
         `<div class="fx2-card-bar"><i></i></div>`);
@@ -6427,7 +6429,7 @@ function fxTax2(fieldId) {
     });
     // Kvitas išlenda iš kortelės apačios
     const rc = fxEl(c, 'fx2-receipt',
-        `<b>${escapeHtml(tf('cli.vmi_receipt'))}</b><span>VMI • ${new Date().toLocaleDateString()}</span>` +
+        `<b>${escapeHtml(tf('cli.vmi_receipt'))}</b><span>${escapeHtml(t('cell.5.name'))} • ${new Date().toLocaleDateString()}</span>` +
         `<span class="fx2-r-line">${escapeHtml(tf('cli.vmi_tax_label'))} <i>€${amount}.00</i></span>` +
         `<span class="fx2-r-bar"></span>`);
     const rw = cw * 0.72;
