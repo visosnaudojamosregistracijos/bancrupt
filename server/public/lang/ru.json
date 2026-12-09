@@ -1926,6 +1926,7 @@
     "game.taxiRideFree": "🚕 {player} бесплатно едет на такси в {field}",
     "wheel.title": "КОЛЕСО ФОРТУНЫ",
     "wheel.spin": "КРУТИТЬ",
+    "wheel.testRandom": "Случайно",
     "wheel.youSpin": "Ваш ход – крутите колесо!",
     "wheel.othersSpin": "{player} крутит колесо фортуны",
     "wheel.othersSpinning": "{player} крутит…",

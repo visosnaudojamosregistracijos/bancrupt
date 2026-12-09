@@ -1466,7 +1466,7 @@ class Game {
         return true;
     }
 
-    spinWheel(playerId, auto = false) {
+    spinWheel(playerId, auto = false, testIndex = null) {
         const w = this.waitingForWheel;
         if (!w || w.playerId !== playerId || this.currentTurn !== playerId) return { error: L('srv.game.ratas_tau_nelaukia') };
         if (w.spinning) return { error: L('srv.game.ratas_jau_sukasi') };
@@ -1475,6 +1475,8 @@ class Game {
         this.clearWheelTimer();
         const n = C.WHEEL_SECTORS.length;
         w.index = Math.floor(Math.random() * n);            // visi sektoriai vienodai tikėtini
+        // 🧪 Testuotojas gali pasirinkti, ant kurio sektoriaus ratas sustos
+        if (Number.isInteger(testIndex) && testIndex >= 0 && testIndex < n) w.index = testIndex;
         w.spinMs = C.WHEEL_SPIN_MIN_MS + Math.floor(Math.random() * (C.WHEEL_SPIN_MAX_MS - C.WHEEL_SPIN_MIN_MS + 1));
         w.jitter = Math.round((Math.random() * 0.7 - 0.35) * 100) / 100;   // kur sektoriaus viduje sustos rodyklė
         w.spinning = true;

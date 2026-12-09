@@ -1926,6 +1926,7 @@
     "game.taxiRideFree": "🚕 {player} takes a free taxi to {field}",
     "wheel.title": "WHEEL OF FORTUNE",
     "wheel.spin": "SPIN",
+    "wheel.testRandom": "Random",
     "wheel.youSpin": "Your turn – spin the wheel!",
     "wheel.othersSpin": "{player} is spinning the wheel",
     "wheel.othersSpinning": "{player} is spinning…",

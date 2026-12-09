@@ -8200,11 +8200,14 @@ function wheelBoxEl() {
         box.innerHTML = `
             <div class="wh-title"></div>
             <div class="wh-sub"></div>
+            <div class="wh-scene">
             <div class="wh-wrap">
                 <div class="wh-ptr">${WHEEL_POINTER_SVG}</div>
                 <div class="wh-rot"></div>
                 <button type="button" class="wh-spin"></button>
             </div>
+            </div>
+            <div class="wh-test"><span>🧪</span><select class="wh-test-sel"></select></div>
             <div class="wh-res"></div>
             <div class="wh-left"></div>`;
         document.body.appendChild(box);
@@ -8212,7 +8215,10 @@ function wheelBoxEl() {
             if (!wheelUi.open || wheelUi.spinning || wheelUi.playerId !== playerId) return;
             box.querySelector('.wh-spin').disabled = true;
             if (typeof playClickSound === 'function') playClickSound();
-            socket.emit('wheelSpin');
+            // 🧪 Testuotojas: pasirinktas sektorius
+            const sel = box.querySelector('.wh-test-sel');
+            const ti = (window.__canTestDice && sel && sel.value !== '') ? parseInt(sel.value, 10) : NaN;
+            socket.emit('wheelSpin', Number.isInteger(ti) ? { testIndex: ti } : undefined);
         };
         const re = () => { if (wheelUi.open) { wheelPlace(); requestAnimationFrame(wheelPlace); } };
         window.addEventListener('resize', re);
@@ -8232,7 +8238,7 @@ function wheelPlace() {
     // Jei lenta dar nematoma / nepasiekiama (0 dydžio, už ekrano) – ratą dedam į ekrano vidurį
     const boardOk = r && r.width > 120 && r.height > 120 && r.right > 40 && r.bottom > 40 && r.left < vw - 40 && r.top < vh - 40;
     if (!boardOk) r = { left: 0, top: 0, width: vw, height: vh, right: vw, bottom: vh };
-    const size = Math.round(Math.max(170, Math.min(400, Math.min(r.width, r.height) * 0.5, vw - 48, vh - 190)));
+    const size = Math.round(Math.max(150, Math.min(340, Math.min(r.width, r.height) * 0.45, (vw - 36) / 1.476, (vh - 130) / 1.18)));   // 🎡 ratas scenoje (paveikslėlis ~1,48× platesnis už ratą)
     box.style.setProperty('--wh', size + 'px');
     // Visas langas turi tilpti ekrane: centras ribojamas pagal paties lango dydį
     const bw = box.offsetWidth || size + 40, bh = box.offsetHeight || size + 150;
@@ -8277,6 +8283,19 @@ function openWheel(pid, pname, durationMs, sectors) {
     btn.disabled = !mine;
     box.querySelector('.wh-res').textContent = '';
     box.querySelector('.wh-res').className = 'wh-res';
+    // 🧪 Testuotojui – pasirinkimas, ant ko ratas sustos
+    const testRow = box.querySelector('.wh-test');
+    const canTest = mine && !!window.__canTestDice && !window.__spectator;
+    testRow.style.display = canTest ? '' : 'none';
+    if (canTest) {
+        const sel = testRow.querySelector('.wh-test-sel');
+        const keep = sel.value;
+        sel.innerHTML = '<option value="">' + escapeHtml(tt('wheel.testRandom', 'Atsitiktinai')) + '</option>' +
+            wheelUi.sectors.map((sc, i) => '<option value="' + i + '">' + escapeHtml(wheelSectorStyle(sc, i).label) + '</option>').join('');
+        sel.value = keep;
+        if (sel.value !== keep) sel.value = '';
+        sel.disabled = false;
+    }
     box.classList.add('show');
     wheelPlace();
     requestAnimationFrame(wheelPlace);   // kai jau išsidėstė – patikslinam pagal tikrą dydį
@@ -8306,6 +8325,7 @@ function spinWheelUi(index, jitter, spinMs, pid) {
     box.classList.add('spinning');
     box.querySelector('.wh-spin').disabled = true;
     box.querySelector('.wh-left').textContent = '';
+    const tsel = box.querySelector('.wh-test-sel'); if (tsel) tsel.disabled = true;
     box.querySelector('.wh-sub').textContent = pid === playerId ? tt('wheel.spinning', 'Sukasi… 🤞')
         : tt('wheel.othersSpinning', '{player} suka…').replace('{player}', wheelPlayerName(pid));
     const dur = Math.max(400, spinMs || 4000);

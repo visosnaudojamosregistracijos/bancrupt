@@ -1880,6 +1880,7 @@
     "game.taxiRideFree": "🚕 {player} va gratis en taxi a {field}",
     "wheel.title": "RULETA DE LA SUERTE",
     "wheel.spin": "GIRAR",
+    "wheel.testRandom": "Al azar",
     "wheel.youSpin": "¡Tu turno – gira la ruleta!",
     "wheel.othersSpin": "{player} gira la ruleta",
     "wheel.othersSpinning": "{player} está girando…",

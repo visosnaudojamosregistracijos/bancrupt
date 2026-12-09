@@ -1880,6 +1880,7 @@
     "game.taxiRideFree": "🚕 {player} fährt gratis mit dem Taxi nach {field}",
     "wheel.title": "GLÜCKSRAD",
     "wheel.spin": "DREHEN",
+    "wheel.testRandom": "Zufällig",
     "wheel.youSpin": "Du bist dran – dreh das Rad!",
     "wheel.othersSpin": "{player} dreht das Glücksrad",
     "wheel.othersSpinning": "{player} dreht…",

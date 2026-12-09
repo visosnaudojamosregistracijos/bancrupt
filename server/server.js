@@ -2214,11 +2214,15 @@ socket.on('movementFinished', () => {
     });
 
     // 🎡 Laimės rato sukimas
-    socket.on('wheelSpin', () => {
+    socket.on('wheelSpin', (data) => {
         if (!socket.gameId || socket.playerId === undefined) return;
         const game = games.get(socket.gameId);
         if (!game) return;
-        const result = game.spinWheel(socket.playerId, false);
+        // 🧪 Pasirinktas sektorius – tik testuotojui (administratoriaus leidimas „Kauliukai“)
+        let testIndex = null;
+        const canTest = socket.canTestDice === true || process.env.BANCRUPT_TEST === '1';
+        if (canTest && data && Number.isInteger(data.testIndex)) testIndex = data.testIndex;
+        const result = game.spinWheel(socket.playerId, false, testIndex);
         if (result && result.error) socket.emit('error', result.error);
     });
 

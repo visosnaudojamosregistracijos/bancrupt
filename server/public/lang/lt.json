@@ -1928,6 +1928,7 @@
     "game.taxiRideFree": "🚕 {player} nemokamai važiuoja taksi į {field}",
     "wheel.title": "LAIMĖS RATAS",
     "wheel.spin": "SUKTI",
+    "wheel.testRandom": "Atsitiktinai",
     "wheel.youSpin": "Tavo eilė – suk ratą!",
     "wheel.othersSpin": "{player} suka laimės ratą",
     "wheel.othersSpinning": "{player} suka…",

@@ -1880,6 +1880,7 @@
     "game.taxiRideFree": "🚕 {player} prend gratuitement le taxi vers {field}",
     "wheel.title": "ROUE DE LA FORTUNE",
     "wheel.spin": "TOURNER",
+    "wheel.testRandom": "Au hasard",
     "wheel.youSpin": "À toi – fais tourner la roue !",
     "wheel.othersSpin": "{player} fait tourner la roue",
     "wheel.othersSpinning": "{player} tourne…",
