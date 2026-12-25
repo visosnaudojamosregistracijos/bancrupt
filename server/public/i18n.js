@@ -70,15 +70,21 @@ function t(key) {
 
 // Lietuviškas langelio pavadinimas (iš serverio/lentos) → pasirinkta kalba
 let cellNameMap = null, cellNameMapSrc = null;
+// Pavadinimai lyginami nepaisant didžiųjų raidžių ir lietuviškų ženklų: „Baseinas“ = „BASEINAS“, „Keliauk i kaleimą“ = langelis 42
+function normCellName(v) {
+    return String(v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+}
+const CELL_NAME_ALIAS = { 'keliauk i kaleima': 42, 'i kalejima': 42, 'vmi': 5, 'gelezinkelio stotis': 19, 'traukiniu stotis': 19, 'latru uzeiga': 21, 'autobusu stotis': 46, 'gimtadienis': 50, 'siuksliu isvezimas': 14 };
 function trCellName(v) {
-    if (!v || currentLang === 'lt') return v;
+    if (!v || typeof v !== 'string' || currentLang === 'lt') return v;
     if (!cellNameMap || cellNameMapSrc !== ltRef) {
         cellNameMap = new Map(); cellNameMapSrc = ltRef;
         for (const [k, tpl] of Object.entries(ltRef || {})) {
-            if (typeof tpl === 'string' && /^cell\.\d+\.name$/.test(k)) cellNameMap.set(tpl.trim(), k);
+            if (typeof tpl === 'string' && /^cell\.\d+\.name$/.test(k)) cellNameMap.set(normCellName(tpl), k);
         }
+        for (const [n, id] of Object.entries(CELL_NAME_ALIAS)) if (!cellNameMap.has(n)) cellNameMap.set(n, 'cell.' + id + '.name');
     }
-    const key = cellNameMap.get(v.trim());
+    const key = cellNameMap.get(normCellName(v));
     return key ? t(key) : v;
 }
 
@@ -291,7 +297,7 @@ function updateAllTexts() {
     document.querySelectorAll('[data-i18n-title]').forEach(el => {
         const key = el.getAttribute('data-i18n-title');
         const text = t(key);
-        if (text) el.title = text;
+        if (text) { el.title = text; if (el.hasAttribute('aria-label')) el.setAttribute('aria-label', text); }
     });
     
     // 🆕 data-i18n-html — leidžia naudoti HTML žymas (<br>, <strong>)

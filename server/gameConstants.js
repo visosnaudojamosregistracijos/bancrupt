@@ -110,6 +110,10 @@ module.exports = {
     ],
 
     // 🏗️ Statybų langas po sustojimo (kiekvienas pastatytas namas laiką atnaujina)
+    // 📱 Metė kauliukus, bet naršyklė nepranešė, kad figūrėlė sustojo (užrakintas telefonas) – langelį apdoroja serveris
+    FIELD_FALLBACK_MS: 15000,
+    FIELD_FALLBACK_OFFLINE_MS: 2500,   // kai ryšys jau nutrūko
+
     BUILD_WINDOW_MS: 15000,
     TURN_MAX_MS: 180000,          // ⏱️ ėjimo laikmatis po veiksmų atsinaujina, bet ne ilgiau nei 3 min
     TURN_RESUME_MIN_MS: 20000,    // po aukciono / mainų – bent 20 s

@@ -54,6 +54,28 @@ async function initDatabase() {
         `);
         // 🧪 Testuotojo leidimas: išmesti pasirinktą skaičių (įjungia administratorius)
         await pool.query(`ALTER TABLE users ADD COLUMN IF NOT EXISTS can_test_dice BOOLEAN DEFAULT false`);
+        // Tai, kas gyvame serveryje jau yra, bet naujoje (pvz., vietinėje) bazėje būdavo praleista:
+        // administratoriaus teisė, žaidėjo ženkliukas ir pranešimų lentelė
+        for (const sql of [
+            `ALTER TABLE users ADD COLUMN IF NOT EXISTS is_admin BOOLEAN DEFAULT false`,
+            `ALTER TABLE users ADD COLUMN IF NOT EXISTS emoji TEXT`,
+            `CREATE TABLE IF NOT EXISTS feedback (
+                id SERIAL PRIMARY KEY,
+                type TEXT NOT NULL,
+                message TEXT NOT NULL,
+                email TEXT,
+                page TEXT,
+                username TEXT,
+                user_id INTEGER,
+                status TEXT DEFAULT 'new',
+                admin_response TEXT,
+                responded_at TIMESTAMP,
+                responded_by TEXT,
+                created_at TIMESTAMP DEFAULT NOW()
+            )`
+        ]) {
+            try { await pool.query(sql); } catch (err) { console.warn('⚠️ DB papildymas praleistas:', err.message); }
+        }
 
         // Statistikos lentelė
         await pool.query(`
@@ -355,6 +377,17 @@ const dbHelpers = {
 
     async findUserByEmail(email) {
         const result = await pool.query('SELECT * FROM users WHERE email = $1', [email]);
+        return result.rows[0] || null;
+    },
+
+    // Nepaisant didžiųjų / mažųjų raidžių (telefonas pirmą raidę dažnai parašo didžiąją)
+    async findUsersByUsernameAnyCase(username) {
+        const result = await pool.query('SELECT * FROM users WHERE LOWER(username) = LOWER($1) LIMIT 2', [username]);
+        return result.rows;
+    },
+
+    async findUserByEmailAnyCase(email) {
+        const result = await pool.query('SELECT * FROM users WHERE LOWER(email) = LOWER($1) ORDER BY id LIMIT 1', [email]);
         return result.rows[0] || null;
     },
 

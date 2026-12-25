@@ -12,7 +12,7 @@ const PAUSE_KEEP_DAYS = 30;
 const SKIP_KEYS = new Set([
     'emitFunction', 'buildingLogic', 'tradingLogic', 'demolishLogic', 'board',
     'botLoopInterval', 'turnTimer', 'buyTimeoutTimer', 'taxiTimer', 'wheelTimer',
-    'buildWindowTimer', 'voteKickTimer', 'disconnectTimers', 'reservedColors', '_idleSince'
+    'buildWindowTimer', 'voteKickTimer', 'disconnectTimers', 'reservedColors', '_idleSince', 'fieldFallback'
 ]);
 
 async function init(pool) {

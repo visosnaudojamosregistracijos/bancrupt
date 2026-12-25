@@ -82,6 +82,27 @@ function isValidSecurityAnswer(answer) {
     return answer.trim().length >= 2 && answer.trim().length <= 100;
 }
 
+// Randa paskyrą pagal vardą ARBA el. paštą. Didžiosios / mažosios raidės nesvarbu, jei toks vardas vienintelis.
+async function findUserByLogin(login) {
+    const name = String(login || '').trim();
+    if (!name) return null;
+    const exact = await db.findUserByUsername(name);
+    if (exact) return exact;
+    if (name.includes('@')) return db.findUserByEmailAnyCase(name);
+    const same = await db.findUsersByUsernameAnyCase(name);
+    return same.length === 1 ? same[0] : null;
+}
+
+// Saugumo atsakymas: didžiosios / mažosios raidės nesvarbu („Vilnius“ = „vilnius“)
+const normAnswer = (a) => String(a || '').trim().toLowerCase();
+async function answerMatches(answer, hash) {
+    const raw = String(answer || '').trim(), low = raw.toLowerCase();
+    // naujos paskyros saugomos mažosiomis; senos – taip, kaip buvo įrašyta, todėl bandom ir įprastus variantus
+    const variants = [...new Set([low, raw, low.charAt(0).toUpperCase() + low.slice(1), raw.toUpperCase()])];
+    for (const v of variants) if (await bcrypt.compare(v, hash)) return true;
+    return false;
+}
+
 // ============================================
 // REGISTRACIJA
 // ============================================
@@ -104,20 +125,20 @@ async function register(username, email, password, securityQuestion, securityAns
     }
 
     // Patikrinti ar vardas užimtas
-    const existingUsername = await db.findUserByUsername(username);
-    if (existingUsername) {
+    const existingUsername = await db.findUsersByUsernameAnyCase(username);
+    if (existingUsername.length) {
         return { error: L('srv.auth.usernameTaken') };
     }
 
     // Patikrinti ar el. paštas užimtas
-    const existingEmail = await db.findUserByEmail(email);
+    const existingEmail = await db.findUserByEmailAnyCase(email.trim());
     if (existingEmail) {
         return { error: L('srv.auth.emailTaken') };
     }
 
     // Hash'uoti slaptažodį ir atsakymą
     const passwordHash = await bcrypt.hash(password, 10);
-    const answerHash = await bcrypt.hash(securityAnswer.trim(), 10);
+    const answerHash = await bcrypt.hash(normAnswer(securityAnswer), 10);
 
     // Sukurti vartotoją
     try {
@@ -153,7 +174,7 @@ async function login(username, password) {
         return { error: L('srv.auth.enterNamePass') };
     }
 
-    const user = await db.findUserByUsername(username);
+    const user = await findUserByLogin(username);
     if (!user) {
         return { error: L('srv.auth.wrongCredentials') };
     }
@@ -206,7 +227,7 @@ async function verifyUserAndGetQuestion(username, email) {
         return { error: L('srv.auth.enterNameEmail') };
     }
 
-    const user = await db.findUserByUsername(username);
+    const user = await findUserByLogin(username);
     if (!user) {
         return { error: L('srv.auth.userNotFoundByName') };
     }
@@ -235,7 +256,7 @@ async function verifySecurityAnswer(username, email, answer) {
         return { error: L('srv.auth.missingData') };
     }
 
-    const user = await db.findUserByUsername(username);
+    const user = await findUserByLogin(username);
     if (!user) {
         return { error: L('srv.auth.userNotFound') };
     }
@@ -248,8 +269,7 @@ async function verifySecurityAnswer(username, email, answer) {
         return { error: L('srv.auth.noAnswer') };
     }
 
-    // Tikslus palyginimas (ne jautrus dydžiui)
-    const answerMatch = await bcrypt.compare(answer.trim(), user.security_answer_hash);
+    const answerMatch = await answerMatches(answer, user.security_answer_hash);
     if (!answerMatch) {
         return { error: L('srv.auth.wrongAnswer') };
     }
@@ -276,7 +296,7 @@ async function resetPassword(username, email, answer, newPassword) {
         return { error: L('srv.auth.newPasswordMin') };
     }
 
-    const user = await db.findUserByUsername(username);
+    const user = await findUserByLogin(username);
     if (!user) {
         return { error: L('srv.auth.userNotFound') };
     }

@@ -269,6 +269,8 @@ class TradingLogic {
             currentBid: startPrice,
             currentBidder: 'bank',
             currentBidderName: '🏦 Bankas',
+            startPrice: startPrice,
+            serverNow: Date.now(),
             endTime: endTime
         };
     }
@@ -458,6 +460,7 @@ class TradingLogic {
             currentBid: bidAmount,
             currentBidder: playerId,
             currentBidderName: player.name,
+            serverNow: Date.now(),
             endTime: auction.endTime
         };
     }
@@ -482,6 +485,17 @@ class TradingLogic {
         }
     }
 
+    // Didžiausias statymas, kurį žaidėjas dabar tikrai gali sumokėti (jei tokio nėra – banko pradinė kaina)
+    affordableBid(auction) {
+        const list = (auction.bidders || []).slice().sort((a, b) => b.bid - a.bid);
+        for (const b of list) {
+            if (b.playerId === 'bank') return b;
+            const p = this.getPlayer(b.playerId);
+            if (p && !p.bankrupt && !p.left && !p.kicked && p.money >= b.bid) return b;
+        }
+        return { playerId: 'bank', playerName: '🏦 Bankas', bid: Math.floor(auction.fieldCost * C.AUCTION_START_RATIO) };
+    }
+
     endAuction(auctionId) {
     const auction = this.auctions.get(auctionId);
     if (!auction) return null;
@@ -492,6 +506,16 @@ class TradingLogic {
     }
     
     auction.isActive = false;
+
+    // 🛡️ Kol vyko aukcionas, pirmaujantis galėjo išleisti pinigus ar iškristi – laimi kitas, kuris gali sumokėti
+    const best = this.affordableBid(auction);
+    if (best.playerId !== auction.currentBidder) {
+        const text = L('srv.trade.aukcione_nebeturi_pinigu', { player: auction.currentBidderName, bid: auction.currentBid });
+        if (this.game.emitFunction) this.game.emitFunction('message', text);
+        auction.currentBidder = best.playerId;
+        auction.currentBidderName = best.playerName;
+        auction.currentBid = best.bid;
+    }
     
     let winner = null;
     let winnerId = null;
@@ -500,7 +524,7 @@ class TradingLogic {
     const seller = this.getPlayer(auction.sellerId);
     
     if (auction.currentBidder === 'bank') {
-        if (seller) {
+        if (seller && !seller.bankrupt && !seller.left && !seller.kicked) {
             seller.money += auction.currentBid;
             if (seller.money >= 0) {
                 seller.isDebtor = false;
@@ -539,7 +563,7 @@ class TradingLogic {
             console.log(`✅ ${winner.name}: isDebtor → false po aukciono laimėjimo (money: €${winner.money})`);
         }
         
-        if (seller) {
+        if (seller && !seller.bankrupt && !seller.left && !seller.kicked) {
             seller.money += auction.currentBid;
             if (seller.money >= 0) {
                 seller.isDebtor = false;
@@ -799,13 +823,13 @@ class TradingLogic {
             if (fromPlayer.money >= 0) fromPlayer.isDebtor = false;
             if (toPlayer.money >= 0) toPlayer.isDebtor = false;
             
-            return { success: true, message: message };
+            return { success: true, message: message, tradeId: tradeId, fromPlayerId: trade.fromPlayer, toPlayerId: trade.toPlayer };
         } else {
             trade.status = 'rejected';
             const player = this.getPlayer(playerId);
             this.game.addMessage(L('srv.trade.atmete_pasiulyma', { v: player?.name || L('srv.word.player') }));
             this.trades.delete(tradeId);
-            return { success: false, message: L('srv.trade.pasiulymas_atmestas') };
+            return { success: false, message: L('srv.trade.pasiulymas_atmestas'), tradeId: tradeId, fromPlayerId: trade.fromPlayer, toPlayerId: trade.toPlayer };
         }
     }
 
@@ -978,6 +1002,9 @@ class TradingLogic {
                     currentBid: auction.currentBid,
                     currentBidder: auction.currentBidder,
                     currentBidderName: auction.currentBidderName,
+                    fieldCost: auction.fieldCost,
+                    startPrice: Math.floor((auction.fieldCost || 0) * C.AUCTION_START_RATIO),
+                    serverNow: Date.now(),
                     endTime: auction.endTime,
                     sellerId: auction.sellerId,
                     sellerName: auction.sellerName

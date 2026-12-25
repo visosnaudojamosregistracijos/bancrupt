@@ -6,8 +6,13 @@
     <link rel="stylesheet" href="style.css">
     <style>
     * { box-sizing: border-box; }
-    body { font-family: Arial, sans-serif; padding: 20px; background: #1a1a2e; color: #eee; margin: 0; }
+    /* style.css puslapį paverčia „flex“ eilute – čia: skirtukai kairėje, turinys dešinėje, viskas nuo viršaus */
+    body { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 0 24px; align-items: start; align-content: start; justify-content: stretch; perspective: none; min-height: 100vh; font-family: Arial, sans-serif; padding: 20px; background: #1a1a2e; color: #eee; margin: 0; }
     h1 { color: #ffd700; margin-bottom: 20px; }
+    .topbar, #msg { grid-column: 1 / -1; }
+    .tabs { grid-column: 1; position: sticky; top: 12px; }
+    .tab-content { grid-column: 2; min-width: 0; overflow-x: auto; }
+    @media (max-width: 900px) { body { display: block; } .tabs { position: static; } }
     .topbar { 
     display: flex; 
     flex-direction: column;

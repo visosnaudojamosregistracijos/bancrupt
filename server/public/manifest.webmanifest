@@ -1,0 +1,42 @@
+{
+  "id": "/",
+  "name": "Bankrotuoju.lt – stalo žaidimas",
+  "short_name": "Bankrotuoju",
+  "description": "Stalo žaidimas internetu: pirk miestus, statyk namus ir nebankrutuok. Žaisk su draugais arba botais.",
+  "lang": "lt",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": [
+    "fullscreen",
+    "standalone"
+  ],
+  "orientation": "any",
+  "background_color": "#0f4a2a",
+  "theme_color": "#0f4a2a",
+  "categories": [
+    "games",
+    "entertainment"
+  ],
+  "icons": [
+    {
+      "src": "/images/app/ikona-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/app/ikona-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/images/app/ikona-512-kaukei.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

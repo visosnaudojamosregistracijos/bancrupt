@@ -11,6 +11,7 @@ const path = require('path');
 const os = require('os');
 const Game = require('./gameLogic');
 const db = require('./db');
+const C = require('./gameConstants');
 const pausedGames = require('./pausedGames');   // ⏸️ žaidimo pauzė
 const { RateLimiterMemory } = require('rate-limiter-flexible');
 const { v4: uuidv4 } = require('uuid');           // 🆕 PRIDĖTA
@@ -361,7 +362,7 @@ function canCreateGame(socket, isPublic) {
     if (isPublic) {
         let publicCount = 0;
         for (const [id, g] of games) {
-            if (g.isPublic && !g.gameStarted) publicCount++;
+            if (g.isPublic && !g.gameStarted && !g.gameFinished) publicCount++;
         }
         if (publicCount >= LIMITS.MAX_PUBLIC_GAMES) {
             return { can: false, reason: L('srv.server.viesu_stalu_limitas', { MAX_PUBLIC_GAMES: LIMITS.MAX_PUBLIC_GAMES }) };
@@ -371,7 +372,7 @@ function canCreateGame(socket, isPublic) {
     if (!isPublic) {
         let privateCount = 0;
         for (const [id, g] of games) {
-            if (!g.isPublic && !g.gameStarted) privateCount++;
+            if (!g.isPublic && !g.gameStarted && !g.gameFinished) privateCount++;
         }
         if (privateCount >= LIMITS.MAX_PRIVATE_GAMES) {
             return { can: false, reason: L('srv.server.privaciu_stalu_limitas', { MAX_PRIVATE_GAMES: LIMITS.MAX_PRIVATE_GAMES }) };
@@ -380,7 +381,7 @@ function canCreateGame(socket, isPublic) {
     
     // Skaičiuojam tik stalus, kuriuose žaidėjas dar tikrai yra (neišėjęs, neišmestas)
     const playerGames = [...games.values()].filter(g => 
-        g.players.some(p => p.socketId === socket.id && !p.left && !p.kicked)
+        !g.gameFinished && g.players.some(p => p.socketId === socket.id && !p.left && !p.kicked)
     ).length;
     if (playerGames >= LIMITS.MAX_GAMES_PER_PLAYER) {
         return { can: false, reason: L('srv.server.tu_jau_turi_aktyvius_stalus', { MAX_GAMES_PER_PLAYER: LIMITS.MAX_GAMES_PER_PLAYER }) };
@@ -388,7 +389,7 @@ function canCreateGame(socket, isPublic) {
     
     const ip = getClientIp(socket);
     const ipGames = [...games.values()].filter(g => 
-        g.players.some(p => p.ip === ip && !p.left && !p.kicked)
+        !g.gameFinished && g.players.some(p => p.ip === ip && !p.left && !p.kicked)
     ).length;
     if (ipGames >= LIMITS.MAX_GAMES_PER_IP) {
         return { can: false, reason: L('srv.server.per_daug_stalu_is_tavo', { MAX_GAMES_PER_IP: LIMITS.MAX_GAMES_PER_IP }) };
@@ -407,26 +408,77 @@ function canCreateGame(socket, isPublic) {
 // ============================================
 // VIEŠŲ STALŲ SĄRAŠO SIUNTIMAS
 // ============================================
-function broadcastPublicGames() {
+// Rodom tik tuos stalus, prie kurių dabar tikrai kas nors sėdi (ne tuos, kurių šeimininkas uždarė puslapį)
+function listPublicGames() {
     const publicGames = [];
-    
     for (const [gameId, game] of games) {
-        if (game.isPublic && !game.gameStarted) {
-            const activePlayers = game.players.filter(p => !p.left && !p.bankrupt && !p.kicked);
-            
-            if (activePlayers.length < game.maxPlayers) {
-                publicGames.push({
-                    gameId: gameId,
-                    hostName: activePlayers[0] ? activePlayers[0].name : L('srv.word.unknown'),
-                    playerCount: activePlayers.length,
-                    maxPlayers: game.maxPlayers,
-                    isPublic: true
-                });
-            }
-        }
+        if (!game.isPublic || game.gameStarted || game.gameFinished) continue;
+        const seated = game.seatedPlayers();
+        const here = seated.filter(p => !p.isBot && p.isActive);
+        if (!here.length || seated.length >= game.maxPlayers) continue;
+        const host = here.find(p => p.isHost) || here[0];
+        publicGames.push({
+            gameId: gameId,
+            hostName: host.name,
+            playerCount: seated.length,
+            maxPlayers: game.maxPlayers,
+            isPublic: true
+        });
     }
-    
-    io.to('lobby').emit('publicGamesList', publicGames);
+    return publicGames;
+}
+
+// Prisėdus prie naujo stalo – seno (baigto) stalo įvykiai nebegaunami
+function leaveOldRoom(socket, newId) {
+    if (socket.gameId && socket.gameId !== newId) socket.leave(socket.gameId);
+}
+
+function broadcastPublicGames() {
+    io.to('lobby').emit('publicGamesList', listPublicGames());
+}
+
+// ============================================
+// 👻 LAUKIAMASIS: dingęs žaidėjas
+// Dingo šeimininkas – po 1 min. juo tampa kitas. Negrįžo per 3 min. – vieta atlaisvinama.
+// ============================================
+const LOBBY_HOST_MS = 60 * 1000;
+const LOBBY_SEAT_MS = 3 * 60 * 1000;
+
+function sendLobbyState(game, gameId) {
+    io.to(gameId).emit('waitingRoomUpdate', game.getWaitingRoomState());
+    io.to(gameId).emit('gameState', game.getGameState());
+    if (game.isPublic) broadcastPublicGames();
+}
+
+function passHostIfNeeded(game, gameId) {
+    const next = game.ensureHost();
+    if (next) io.to(gameId).emit('message', L('srv.server.naujas_seimininkas', { player: next.name }));
+    return next;
+}
+
+function watchLobbyAbsent(gameId, playerId) {
+    const stillGone = (ms) => {
+        const game = games.get(gameId);
+        const p = game && !game.gameStarted ? game.getPlayerById(playerId) : null;
+        return p && !p.isActive && p.offlineSince && Date.now() - p.offlineSince >= ms - 1500 ? { game, p } : null;
+    };
+    setTimeout(() => {
+        const x = stillGone(LOBBY_HOST_MS);
+        if (x && passHostIfNeeded(x.game, gameId)) sendLobbyState(x.game, gameId);
+    }, LOBBY_HOST_MS);
+    setTimeout(() => {
+        const x = stillGone(LOBBY_SEAT_MS);
+        if (!x) return;
+        x.game.removeSeat(playerId);
+        if (!x.game.players.some(p => !p.isBot)) {
+            stopBotLoop(gameId);
+            games.delete(gameId);
+            broadcastPublicGames();
+            return;
+        }
+        passHostIfNeeded(x.game, gameId);
+        sendLobbyState(x.game, gameId);
+    }, LOBBY_SEAT_MS);
 }
 
 function stopBotLoop(gameId) {
@@ -679,8 +731,12 @@ io.use((socket, next) => {
     // Tikrinti JWT
     const decoded = authLogic.verifyToken(token);
     if (!decoded) {
-        console.log('❌ Neteisingas JWT – atmetama');
-        return next(new Error('Neteisingas JWT'));
+        // Pasibaigęs prisijungimas (7 d.) – NEatmetam: kitaip žmogus negalėtų nei žaisti, nei grįžti į savo žaidimą.
+        console.log('⌛ Prisijungimas nebegalioja – įleidžiam kaip svečią');
+        socket.userId = null;
+        socket.isGuest = true;
+        socket.authExpired = true;
+        return next();
     }
     
     socket.userId = decoded.userId;
@@ -699,6 +755,7 @@ io.on('connection', (socket) => {
     console.log('📊 Iš viso prisijungę:', io.engine.clientsCount);
     console.log(`👤 Tipas: ${socket.isGuest ? 'Svečias' : 'Prisijungęs'} (userId: ${socket.userId})`);
     
+    if (socket.authExpired) socket.emit('authExpired');
     socket.clientIp = getClientIp(socket);
     visitStats.trackSocket(socket, socket.clientIp);   // 📊 tikras lankytojas (naršyklė)
 
@@ -849,6 +906,7 @@ io.on('connection', (socket) => {
         player.socketId = socket.id;
         
         games.set(gameId, game);
+        leaveOldRoom(socket, gameId);
         socket.join(gameId);
         socket.leave('lobby');
         socket.gameId = gameId;
@@ -968,6 +1026,7 @@ io.on('connection', (socket) => {
         player.ip = socket.clientIp;
         player.socketId = socket.id;
 
+        leaveOldRoom(socket, gameId.toUpperCase());
         socket.join(gameId.toUpperCase());
         socket.leave('lobby');
         socket.gameId = gameId.toUpperCase();
@@ -1047,27 +1106,37 @@ io.on('connection', (socket) => {
             return;
         }
         
-        if (player.bankrupt) {
-            socket.emit('reconnectFailed', L('srv.game.zaidejas_jau_bankrutaves'));
-            return;
-        }
-        
         if (player.left) {
             socket.emit('reconnectFailed', L('srv.trade.zaidejas_pasitraukes'));
             return;
         }
         
-        if (player.kicked) {
-            socket.emit('reconnectFailed', L('srv.trade.zaidejas_pasalintas'));
-            return;
-        }
-        
+        leaveOldRoom(socket, gameId.toUpperCase());
         socket.join(gameId.toUpperCase());
         socket.gameId = gameId.toUpperCase();
         socket.playerId = player.id;
         
+        // 🏁 Žaidimas baigėsi, kol nebuvo ryšio – parodom galutinę lentą ir laimėtoją
+        // 💀 Bankrutavęs / pašalintas – grįžta tik stebėti ir rašyti pokalbyje (kaip ir iki dingstant ryšiui)
+        if (game.gameFinished || player.bankrupt || player.kicked) {
+            player.socketId = socket.id;
+            socket.emit('reconnected', {
+                gameId: gameId.toUpperCase(),
+                playerId: player.id,
+                watcher: true,
+                player: Object.assign({}, player, { token: player.token })
+            });
+            socket.emit('gameState', game.getGameState());
+            if (game.gameFinished) socket.emit('gameFinished', game.winnerInfo || { winner: null, winnerId: null });
+            for (const [ev, load] of [['centerCells', () => db.getCenterCells()], ['soundSettings', () => db.getSoundSettings()], ['soundFiles', () => db.getSoundFiles()], ['boardSettings', () => db.getBoardSettings()]]) {
+                try { socket.emit(ev, await load()); } catch (err) { console.error(`❌ ${ev} klaida:`, err.message); }
+            }
+            return;
+        }
+        
         player.socketId = socket.id;
         player.isActive = true;
+        player.offlineSince = null;
         player.ip = socket.clientIp;
         game.playerReconnected(player.id);   // 🆕 atšaukti 10 min. bankroto laikmatį
         
@@ -1088,6 +1157,15 @@ io.on('connection', (socket) => {
         io.to(gameId.toUpperCase()).emit('gameState', game.getGameState());
         io.to(gameId.toUpperCase()).emit('waitingRoomUpdate', game.getWaitingRoomState());
         io.to(gameId.toUpperCase()).emit('message', L('srv.server.grizo_zaidima', { player: player.name }));
+        if (!game.gameStarted && game.isPublic) broadcastPublicGames();
+
+        // 🔨📩 Grįžusiam – vykstantis aukcionas ir jam skirtas dar neatsakytas mainų pasiūlymas
+        try {
+            const liveAuctions = game.getActiveAuctions();
+            if (liveAuctions.length) socket.emit('activeAuctions', liveAuctions);
+            const waitingTrades = game.getPendingTrades(player.id);
+            if (waitingTrades.length) socket.emit('pendingTrades', waitingTrades);
+        } catch (err) { console.error('❌ Aukcionų / mainų atkūrimas:', err); }
 
         // 🆕 Siųsti vidurio langelius
         try {
@@ -1137,6 +1215,7 @@ io.on('connection', (socket) => {
         if (!game) { socket.emit('spectateFailed', L('srv.server.zaidimas_nerastas')); return; }
         if (socket.spectating && socket.spectating !== gid) socket.leave(socket.spectating);
         socket.spectating = gid;
+        leaveOldRoom(socket, gid);
         socket.join(gid);
         console.log(`👁 Administratorius (userId ${socket.userId}) stebi stalą ${gid}`);
         socket.emit('spectating', { gameId: gid, started: !!game.gameStarted });
@@ -1202,6 +1281,7 @@ io.on('connection', (socket) => {
             // 🆕 Jei reikia processField – laikinai išsaugom
             if (result.needsProcessField) {
                 game.pendingFieldPlayerId = socket.playerId;
+                game.armFieldFallback(socket.playerId, C.FIELD_FALLBACK_MS);   // 📱 jei telefonas užrakinamas vos metus
             }
 
             // 🆕 Siunčiam diceRolled (be jokių pranešimų)
@@ -1263,6 +1343,7 @@ socket.on('movementFinished', () => {
     // 🆕 Išvalom
     const playerIdToProcess = game.pendingFieldPlayerId;
     game.pendingFieldPlayerId = null;
+    game.fieldFallback = null;
     
     console.log(`🎯 movementFinished: apdorojam player ${playerIdToProcess}`);
     
@@ -2008,7 +2089,11 @@ socket.on('movementFinished', () => {
 
         if (result.socketId) {
             io.to(result.socketId).emit('youWereKicked');
+            // Pašalintas nebegauna šio stalo įvykių ir nebegali nieko jame daryti
+            const ks = io.sockets.sockets.get(result.socketId);
+            if (ks) { ks.leave(socket.gameId); ks.gameId = null; ks.playerId = undefined; }
         }
+        if (game.isPublic) broadcastPublicGames();
 
         io.to(socket.gameId).emit('waitingRoomUpdate', game.getWaitingRoomState());
         io.to(socket.gameId).emit('gameState', game.getGameState());
@@ -2130,26 +2215,7 @@ socket.on('movementFinished', () => {
     // ============================================
     socket.on('getPublicGames', () => {
         socket.join('lobby');
-        
-        const publicGames = [];
-        
-        for (const [gameId, game] of games) {
-            if (game.isPublic && !game.gameStarted) {
-                const activePlayers = game.players.filter(p => !p.left && !p.bankrupt && !p.kicked);
-                
-                if (activePlayers.length < game.maxPlayers) {
-                    publicGames.push({
-                        gameId: gameId,
-                        hostName: activePlayers[0] ? activePlayers[0].name : L('srv.word.unknown'),
-                        playerCount: activePlayers.length,
-                        maxPlayers: game.maxPlayers,
-                        isPublic: true
-                    });
-                }
-            }
-        }
-        
-        socket.emit('publicGamesList', publicGames);
+        socket.emit('publicGamesList', listPublicGames());
     });
 
     socket.on('leaveLobby', () => {
@@ -2399,6 +2465,7 @@ socket.on('movementFinished', () => {
         player.ip = socket.clientIp;
         games.set(gid, game);
 
+        leaveOldRoom(socket, gid);
         socket.join(gid);
         socket.gameId = gid;
         socket.playerId = player.id;
@@ -2474,8 +2541,13 @@ socket.on('movementFinished', () => {
             });
         }
         
+        passHostIfNeeded(game, gameIdCopy);   // 👑 išėjo šeimininkas – juo tampa kitas
         io.to(gameIdCopy).emit('gameState', game.getGameState());
         io.to(gameIdCopy).emit('waitingRoomUpdate', game.getWaitingRoomState());
+        if (!game.gameStarted && !game.gameFinished && !game.players.some(p => !p.isBot)) {
+            stopBotLoop(gameIdCopy);
+            games.delete(gameIdCopy);   // prie stalo nebeliko žmonių
+        }
         
         // 🆕 IŠVALYTI socketId iš VISŲ žaidėjo stalų
         for (const [id, g] of games) {
@@ -2526,10 +2598,11 @@ socket.on('movementFinished', () => {
                     game.playerDisconnected(player.id);
                     io.to(socket.gameId).emit('gameState', game.getGameState());
                     io.to(socket.gameId).emit('message', L('srv.server.atsijunge_turi_min_grizti_kitaip', { player: player.name }));
-                } else if (!game.gameStarted) {
+                } else if (!game.gameStarted && !game.gameFinished) {
                     player.isActive = false;
-                    io.to(socket.gameId).emit('gameState', game.getGameState());
-                    io.to(socket.gameId).emit('waitingRoomUpdate', game.getWaitingRoomState());
+                    player.offlineSince = Date.now();
+                    sendLobbyState(game, socket.gameId);
+                    watchLobbyAbsent(socket.gameId, player.id);
                     io.to(socket.gameId).emit('message', L('srv.server.paliko_zaidima', { player: player.name }));
                 }
             }

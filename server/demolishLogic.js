@@ -237,7 +237,7 @@ class DemolishLogic {
         }
 
         const remainingHouses = player.houses[fieldId] || 0;
-        const isHotel = remainingHouses >= 5;
+        const isHotel = remainingHouses === 4;   // buvo viešbutis (5) → liko 4 namai
         const typeText = isHotel ? L('srv.word.hotelAcc') : L('srv.word.houseAcc');
         
         // 🆕 SKIRTINGI PRANEŠIMAI

@@ -185,6 +185,7 @@ class Game {
         p.disconnected = true;
         p.disconnectedAt = Date.now();
         this.clearDisconnectTimer(playerId);
+        if (this.pendingFieldPlayerId === playerId && this.fieldFallback) this.armFieldFallback(playerId, C.FIELD_FALLBACK_OFFLINE_MS);
         this.disconnectTimers[playerId] = setTimeout(() => {
             delete this.disconnectTimers[playerId];
             const pl = this.getPlayerById(playerId);
@@ -215,6 +216,7 @@ class Game {
     // (naršyklė uždaryta arba skirtukas „užmigęs“)
     processPendingFieldServerSide(playerId) {
         if (this.pendingFieldPlayerId !== playerId) return;
+        this.fieldFallback = null;
         this.pendingFieldPlayerId = null;
         this.isRolling = false;
         const result = this.processField(playerId);
@@ -226,6 +228,21 @@ class Game {
         } else if (result.message) {
             this.emitFunction('message', result.message);
         }
+    }
+
+    // 📱 Žmogus metė kauliukus, bet „movementFinished“ gali ir neateiti (vos metus užrakintas telefonas,
+    // perjungta programėlė, nutrūkęs ryšys). Tada langelį apdoroja serveris – kiti žaidėjai nelaukia.
+    armFieldFallback(playerId, ms) {
+        const wait = { playerId };
+        this.fieldFallback = wait;
+        setTimeout(() => {
+            if (this.fieldFallback !== wait) return;   // naršyklė jau pranešė arba prasidėjo kitas metimas
+            this.fieldFallback = null;
+            if (!this.gameStarted || this.pendingFieldPlayerId !== playerId) return;
+            const p = this.getPlayerById(playerId);
+            console.log(`📱 ${p ? p.name : playerId}: naršyklė nepranešė apie sustojimą – langelį apdoroja serveris`);
+            this.processPendingFieldServerSide(playerId);
+        }, ms);
     }
 
     setEmitFunction(emitFn) {
@@ -244,9 +261,49 @@ class Game {
         return this.players.filter(p => p.isActive && !p.bankrupt && !p.left && !p.kicked);
     }
 
+    // ============================================
+    // 🪑 LAUKIAMASIS: vietos, šeimininkas, dingę žaidėjai
+    // ============================================
+    seatedPlayers() {
+        return this.players.filter(p => !p.left && !p.kicked && !p.bankrupt);
+    }
+
+    // Numeris niekada nesikartoja (net jei kas nors iš stalo išėjo)
+    newPlayerId() {
+        const top = Math.max(typeof this.lastPlayerId === 'number' ? this.lastPlayerId : -1, ...this.players.map(p => p.id));
+        this.lastPlayerId = top + 1;
+        return this.lastPlayerId;
+    }
+
+    // Išėjęs ar pašalintas iš laukiamojo – vieta, spalva ir vardas iš karto laisvi
+    removeSeat(playerId) {
+        if (this.gameStarted || this.gameFinished) return null;
+        const p = this.getPlayerById(playerId);
+        if (!p) return null;
+        this.players = this.players.filter(x => x.id !== playerId);
+        this.lastActivity = Date.now();
+        return p;
+    }
+
+    // 👑 Šeimininkui išėjus ar dingus, juo tampa kitas žmogus – kitaip niekas negalėtų pradėti žaidimo
+    ensureHost() {
+        if (this.gameStarted || this.gameFinished) return null;
+        const cur = this.players.find(p => p.isHost === true);
+        if (cur && cur.isActive && !cur.left && !cur.kicked) return null;
+        const next = this.players.find(p => !p.isBot && p.isActive && !p.left && !p.kicked);
+        if (!next) return null;
+        if (cur) cur.isHost = false;
+        next.isHost = true;
+        return next;
+    }
+
     addPlayer(name, color = null, userId = null, emoji = null) {
-        if (this.players.length >= C.MAX_PLAYERS) {
+        if (this.seatedPlayers().length >= C.MAX_PLAYERS) {
             return { error: L('srv.game.daugiausiai_zaidejai', { MAX_PLAYERS: C.MAX_PLAYERS }) };
+        }
+
+        if (this.gameFinished) {
+            return { error: L('srv.game.zaidimas_baigtas') };
         }
 
         if (this.gameStarted) {
@@ -288,7 +345,7 @@ class Game {
         }
 
         const player = {
-            id: this.players.length,
+            id: this.newPlayerId(),
             name: name,
             position: 0,
             money: C.START_MONEY,
@@ -309,7 +366,7 @@ class Game {
             socketId: null,
             token: makePlayerToken(),
             joinedAt: Date.now(),
-            isHost: this.players.length === 0,
+            isHost: !this.players.some(p => p.isHost === true && !p.left && !p.kicked),
             isBot: false,
             userId: userId,
             pendingPurchase: null
@@ -323,7 +380,7 @@ class Game {
     }
 
     addBot() {
-        if (this.players.length >= C.MAX_PLAYERS) {
+        if (this.seatedPlayers().length >= C.MAX_PLAYERS) {
             return { error: L('srv.game.daugiausiai_zaidejai', { MAX_PLAYERS: C.MAX_PLAYERS }) };
         }
 
@@ -351,7 +408,7 @@ class Game {
         }
 
         const bot = {
-            id: this.players.length,
+            id: this.newPlayerId(),
             name: availableName,
             position: 0,
             money: C.START_MONEY,
@@ -468,6 +525,20 @@ class Game {
     // 💸 Išeiti iš minuso: pirma griaunami namai (laikantis tolygumo taisyklės – nuo sklypų,
     // kuriuose daugiausia namų), tada parduodami sklypai be namų (nuo pigiausio).
     // Kartojama, kol pinigai ≥ 0 arba nebėra ką griauti / parduoti.
+    // Kiek pinigų žaidėjas gautų nugriovęs visus namus ir pardavęs visus sklypus bankui
+    liquidationValue(player) {
+        let sum = 0;
+        (player.properties || []).forEach(id => {
+            const f = this.board[id];
+            if (!f || !f.cost) return;
+            sum += Math.floor(f.cost * C.BANK_BUYBACK_RATIO);
+            let h = (player.houses && player.houses[id]) || 0;
+            if (h >= 5) { sum += Math.floor(f.cost * C.HOTEL_DEMOLISH_REFUND); h = 4; }
+            sum += h * Math.floor(f.cost * C.DEMOLISH_REFUND_RATIO);
+        });
+        return sum;
+    }
+
     liquidateDebt(player, isBailiff = false) {
         const out = { demolished: 0, sold: 0 };
         if (!player) return out;
@@ -1336,6 +1407,7 @@ class Game {
         this.turnHistory.push({ player: player.name, action: 'taxi', from, to, cost, timestamp: new Date().toISOString() });
 
         this.isRolling = false;
+        this.fieldFallback = null;   // kelionę užbaigia finishTaxiRide
         this.pendingFieldPlayerId = playerId;
         const rideMs = 1600 + steps * 70;
         if (this.emitFunction) {
@@ -1413,6 +1485,7 @@ class Game {
         const len = this.board.length;
         const owned = new Set();
         this.players.forEach(p => { if (!p.bankrupt && !p.kicked) p.properties.forEach(id => owned.add(id)); });
+        this.board.forEach(f => { if (this.isFieldInAuction(f.id)) owned.add(f.id); });
         const tcost = Number.isFinite(this.waitingForTaxi.cost) ? this.waitingForTaxi.cost : C.TAXI_COST;
         const tforb = this.waitingForTaxi.forbidden || C.TAXI_FORBIDDEN;
         const budget = bot.money - tcost - 150;
@@ -1848,9 +1921,21 @@ class Game {
             return { error: L('srv.game.zaidimas_jau_prasidejo') };
         }
 
+        if (this.gameFinished) {
+            return { error: L('srv.game.zaidimas_baigtas') };
+        }
+
         const canStart = this.canStartGame();
         if (!canStart.can) {
             return { error: canStart.reason };
+        }
+
+        // 📴 Ką tik dingę (iki 20 s – pvz., perkrauna puslapį) lieka žaidime, seniau dingę atlaisvina vietą
+        const justLost = [];
+        for (const p of [...this.players]) {
+            if (p.isBot || p.isActive || p.left || p.kicked) continue;
+            if (Date.now() - (p.offlineSince || 0) < 20000) { p.isActive = true; justLost.push(p.id); }
+            else this.removeSeat(p.id);
         }
 
         const activePlayers = this.getActivePlayers();
@@ -1871,6 +1956,7 @@ class Game {
         this.currentTurn = shuffled[0].id;
         this.gameStarted = true;
         this.lastActivity = Date.now();
+        justLost.forEach(id => this.playerDisconnected(id));
 
         this.addMessageKey('game.gameStarted', { player: shuffled[0].name });
 
@@ -1929,6 +2015,7 @@ class Game {
         this.lastActivity = Date.now();
 
         this.addMessageKey('game.kicked', { player: targetName });
+        this.removeSeat(targetId);
 
         return {
             success: true,
@@ -1940,22 +2027,25 @@ class Game {
 
     getWaitingRoomState() {
         const activePlayers = this.getActivePlayers();
+        const seated = this.gameStarted ? activePlayers : this.seatedPlayers();
         const hostPlayer = this.players.find(p => p.isHost === true);
         const hostId = hostPlayer ? hostPlayer.id : 0;
 
         return {
             gameStarted: this.gameStarted,
-            players: activePlayers.map(p => ({
+            players: seated.map(p => ({
                 id: p.id,
                 name: p.name,
                 color: p.color,
+                offline: !p.isActive,
                 ready: p.ready === true,
                 isHost: p.id === hostId,
                 piece: p.piece || null,
                 isActive: p.isActive,
                 isBot: p.isBot === true
             })),
-            totalPlayers: activePlayers.length,
+            totalPlayers: seated.length,
+            onlineCount: activePlayers.length,
             readyCount: activePlayers.filter(p => p.ready).length,
             canStart: this.canStartGame().can,
             hostId: hostId,
@@ -2098,7 +2188,7 @@ class Game {
                 console.log(`  ❌ Ne, jau ne ant to sklypo`);
                 player.pendingPurchase = null;
             }
-            else if (owner) {
+            else if (owner || this.isFieldInAuction(pending.fieldId)) {
                 console.log(`  ❌ Ne, jau nusipirktas`);
                 player.pendingPurchase = null;
             }
@@ -2245,7 +2335,8 @@ class Game {
             this.pendingFieldPlayerId = player.id;
             return this.continueAfterJail(player, dice1, dice2);
         } else if (player.jailTurns >= 3) {
-            if (player.money < C.JAIL_FINE) {
+            // Pagal taisykles: trūksta pinigų – parduok turtą; bankrotas tik tada, kai ir pardavus viską neužtektų
+            if (player.money + this.liquidationValue(player) < C.JAIL_FINE) {
                 console.log(`💀 ${player.name}: neturi €${C.JAIL_FINE} – BANKROTAS!`);
                 this.addMessageKey('game.jailBankrupt', {
                     player: player.name,
@@ -2502,6 +2593,12 @@ this.addMessageKey('game.paidJailFine', {
         };
     }
 
+    // 🔨 Aukcione parduodamas sklypas laikinai neturi savininko, bet iš banko jo pirkti negalima
+    isFieldInAuction(fieldId) {
+        const T = this.tradingLogic;
+        return !!(T && T.auctions && [...T.auctions.values()].some(a => a && a.isActive && a.fieldId === fieldId));
+    }
+
     getServiceRent(owner, serviceType) {
         if (!owner || !owner.properties) return 0;
 
@@ -2550,6 +2647,11 @@ this.addMessageKey('game.paidJailFine', {
                             this.checkDebtor(player.id);
                         }
                     }
+                } else if (this.isFieldInAuction(field.id)) {
+                    result.action = 'stand';
+                    result.rent = 0;
+                    result.messageKey = 'game.fieldInAuction';
+                    result.messageData = { player: player.name, field: field.name };
                 } else {
                     if (player.money >= field.cost) {
                         result.action = 'can_buy';
@@ -2615,6 +2717,11 @@ this.addMessageKey('game.paidJailFine', {
                             this.checkDebtor(player.id);
                         }
                     }
+                } else if (this.isFieldInAuction(field.id)) {
+                    result.action = specialAction;
+                    result.rent = 0;
+                    result.messageKey = 'game.fieldInAuction';
+                    result.messageData = { player: player.name, field: field.name };
                 } else {
                     if (player.money >= field.cost) {
                         result.action = 'can_buy';
@@ -3205,14 +3312,15 @@ this.addMessageKey('game.paidJailFine', {
 
         if (!this.gameStarted) {
             // Laukimo kambarys – niekas nelaimi
+            this.removeSeat(playerId);
         } else if (activePlayers.length === 1) {
             winner = activePlayers[0].name;
             winnerId = activePlayers[0].id;
             this.addMessageKey('game.wonAllLeft', { player: winner });
-            this.gameStarted = false;
+            this.markFinished(activePlayers[0]);
         } else if (activePlayers.length === 0) {
             this.addMessageKey('game.allLeft');
-            this.gameStarted = false;
+            this.markFinished();
         }
 
         return {
@@ -3298,10 +3406,18 @@ this.addMessageKey('game.paidJailFine', {
         return { nextPlayer: this.currentTurn };
     }
 
-    async endGame() {
+    // 🏁 Žaidimas baigtas: stalas neberodomas viešame sąraše, prie jo nebeprisijungsi, po 5 min. jis ištrinamas
+    markFinished(winner) {
         this.gameStarted = false;
+        this.gameFinished = true;
+        if (!this.finishedAt) this.finishedAt = Date.now();
+        if (winner && !this.winnerInfo) this.winnerInfo = { winner: winner.name, winnerId: winner.id };
+    }
+
+    async endGame() {
         const activePlayers = this.getActivePlayers();
         const winner = activePlayers[0];
+        this.markFinished(winner);
 
         if (winner) {
             this.addMessageKey('game.winner', { player: winner.name });
@@ -3341,6 +3457,7 @@ this.addMessageKey('game.paidJailFine', {
 
         try {
             for (const player of this.players) {
+                if (player.bankrupt) continue;   // įrašas jau padarytas bankroto metu (kitaip būtų du)
                 if (player.userId && !player.isBot) {
                     let result;
                     if (winner && player.id === winner.id) {
@@ -3391,6 +3508,7 @@ this.addMessageKey('game.paidJailFine', {
 
     getGameState() {
         return {
+            serverNow: Date.now(),   // ⏱️ kad laikmačiai būtų teisingi ir tada, kai žaidėjo laikrodis skuba ar vėluoja
             players: this.players
                 .filter(p => !p.left)
                 .map(p => ({

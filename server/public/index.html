@@ -6,6 +6,14 @@
     <title>BANCRUPT</title>
     <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏦</text></svg>">
     <link rel="icon" type="image/x-icon" href="data:image/x-icon;base64,">
+    <!-- 📲 Programėlė: ikona telefono pradiniame ekrane, žaidimas per visą ekraną -->
+    <link rel="manifest" href="/manifest.webmanifest">
+    <meta name="theme-color" content="#0f4a2a">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Bankrotuoju">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <link rel="apple-touch-icon" href="/images/app/ikona-180.png">
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="/css/siboliai.css">
 </head>
@@ -66,6 +74,9 @@
                     </nav>
             </div>  <!-- /landing-buttons -->
         </div>      <!-- /landingUser -->
+
+            <!-- 📲 Programėlė telefone (rodoma tik telefone / planšetėje, kol dar neįdiegta) -->
+            <button type="button" id="landingInstallBtn" class="landing-install" onclick="installApp()" style="display:none;" data-i18n="app.landing">📲 Įsidėti žaidimą į telefoną</button>
         
         <!-- 🆕 FOOTER -->
         <div class="page-footer" data-i18n="html.footer">© 2026 BANCRUPT. Visos teisės saugomos.</div>
@@ -137,7 +148,7 @@
                 <p class="subtitle" data-i18n="login.subtitle">Sveikas sugrįžęs!</p>
                 
                 <div class="lobby-form">
-                    <input type="text" id="loginUsername" placeholder="Vardas" data-i18n-placeholder="login.username" maxlength="20" autocomplete="username">
+                    <input type="text" id="loginUsername" placeholder="Vardas arba el. paštas" data-i18n-placeholder="login.username" maxlength="120" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
                     <input type="password" id="loginPassword" placeholder="Slaptažodis" data-i18n-placeholder="login.password" autocomplete="current-password">
                     
                     <div id="loginError" style="color:#dc3545; font-size:13px; min-height:20px; text-align:center;"></div>
@@ -313,7 +324,7 @@
                 <p class="subtitle" data-i18n="join.subtitle">💰 Prie esamo žaidimo</p>
                 
                 <div class="lobby-form">
-                    <input type="text" id="gameIdInput" placeholder="Žaidimo kodas (pvz., ABC123)" data-i18n-placeholder="join.gameCode" maxlength="6" style="text-transform:uppercase; letter-spacing:2px;">
+                    <input type="text" id="gameIdInput" placeholder="Žaidimo kodas (6 skaičiai)" data-i18n-placeholder="join.gameCode" maxlength="6" inputmode="numeric" autocomplete="off" style="text-transform:uppercase; letter-spacing:2px;">
                     
                     <input type="text" id="joinPlayerName" placeholder="Įvesk savo vardą" data-i18n-placeholder="create.playerName" maxlength="20">
                     
@@ -326,7 +337,7 @@
                     </div>
                     
                     <div class="lobby-buttons" style="margin-top:20px;">
-                        <button onclick="joinGame()" class="btn btn-secondary" data-i18n="join.submit">✅ Prisijungti</button>
+                        <button onclick="joinGame()" class="btn btn-primary" data-i18n="join.submit">✅ Prisijungti</button>
                     </div>
                     
                     <button onclick="goToMenu()" style="margin-top:15px; padding:10px; border:none; border-radius:8px; background:linear-gradient(145deg, #6c757d, #495057); color:#fff; font-weight:700; cursor:pointer;" data-i18n="menu.back">🔙 Atgal</button>
@@ -513,6 +524,8 @@
 
                                     
                                     <h4 data-i18n="game.controls">🎲 VALDYMAS</h4>
+                                    <button type="button" id="ctrlMenuBtn" class="ctrl-settings-btn ctrl-menu-btn" onclick="toggleLeftPanel()" data-i18n-title="menu.panel" title="Žaidimo meniu" aria-label="Meniu">☰</button>
+                                    <button type="button" id="ctrlFsBtn" class="ctrl-settings-btn ctrl-fs-btn" onclick="toggleFullscreen()" title="Visas ekranas" aria-label="Visas ekranas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
                                     <button type="button" id="ctrlSettingsBtn" class="ctrl-settings-btn" onclick="openSettingsModal()" data-i18n-title="settings.title" title="⚙️ Nustatymai" aria-label="Nustatymai">⚙️</button>
                                     <div class="dice-container">
                                         <div class="dice" id="centerDice1">
@@ -742,7 +755,7 @@
                 <div id="waitingChatMessages" class="wr-chat-msgs"></div>
                 <div class="wr-chat-row">
                     <input type="text" id="waitingChatInput" placeholder="Rašyk žinutę..." data-i18n-placeholder="game.chatPlaceholder" onkeypress="if(event.key==='Enter') sendWaitingChat()">
-                    <button type="button" onclick="sendWaitingChat()" aria-label="Siųsti">➤</button>
+                    <button type="button" onclick="sendWaitingChat()" data-i18n-title="feedback.submit" title="Siųsti" aria-label="Siųsti">➤</button>
                 </div>
             </section>
         </div>
@@ -772,6 +785,7 @@
                 <li data-i18n="rules.how2">Judėti per langelius</li>
                 <li data-i18n="rules.how3">Pirkti sklypus, statyti namus</li>
                 <li data-i18n="rules.how4">Rinkti nuomą iš kitų žaidėjų</li>
+                <li data-i18n="rules.how5">Pravažiavus START gauni €200, sustojus ant START – €300</li>
             </ul>
             
             <h3 data-i18n="rules.propsTitle">🏠 SKLYPAI IR NAMAI</h3>
@@ -794,6 +808,10 @@
 
             <h3 data-i18n="rules.rentTitle">💰 NUOMA</h3>
             <p data-i18n="rules.rentText">Atsistojęs ant svetimo sklypo – moki nuomą. Kuo daugiau namų – tuo didesnė nuoma.</p>
+            <ul>
+                <li data-i18n="rules.rent1">Sklypas be namų – 10 % jo kainos, turint visą gatvę – 20 %. Su 1–4 namais nuoma lygi 1–4 sklypo kainoms, su viešbučiu – 5.</li>
+                <li data-i18n="rules.rent2">Trys grupės: dujos, šiukšlės, elektra, vanduo • oro uostas, stotys, uostas • SPA, baseinas, pirtis, paplūdimys. Moki po €50 už kiekvieną savininko turimą tos grupės langelį (iki €200).</li>
+            </ul>
             
             <h3 data-i18n="rules.jailTitle">🚫 KALĖJIMAS</h3>
             <ul>
@@ -804,7 +822,7 @@
             
             <h3 data-i18n="rules.taxTitle">💸 MOKESČIAI IR SPECIALŪS LANGELIAI</h3>
             <ul>
-                <li data-i18n="rules.tax1">VMI – €100</li>
+                <li data-i18n="rules.tax1">MOKESČIAI – €100</li>
                 <li data-i18n="rules.tax2">Latrų baras – €10</li>
                 <li data-i18n="rules.tax4">Ligoninė – €50</li>
                 <li data-i18n="rules.tax5">Gimtadienis – +€200</li>
@@ -819,6 +837,10 @@
             
             <h3 data-i18n="rules.auctionTitle">🔨 AUKCIONAS</h3>
             <p data-i18n="rules.auctionText">Gali parduoti sklypą aukcione. Bankas siūlo pradinę kainą – 70 % vertės. Kiti žaidėjai gali pasiūlyti daugiau.</p>
+            <p data-i18n="rules.auction2">Aukcionas trunka 60 s, o po kiekvieno pasiūlymo lieka 10 s.</p>
+            
+            <h3 data-i18n="rules.pauseTitle">⏸️ PAUZĖ</h3>
+            <p data-i18n="rules.pauseText">Žaisdamas su botais ir prisijungęs prie paskyros savo ėjimo metu gali paspausti „Pauzė“ ir tęsti kitą dieną: „Mano žaidimai“ → „Tęsti“. Žaidimas saugomas 30 dienų.</p>
             
             <h3 data-i18n="rules.tradeTitle">💱 PREKYBA</h3>
             <p data-i18n="rules.tradeText">Siūlyk kitam žaidėjui sklypus ir pinigus, keiskis, derėkis.</p>
@@ -853,11 +875,11 @@
     <!-- BANKROTO MODALAS -->
     <div id="bankruptModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center;">
         <div style="background:linear-gradient(145deg, #f5f0e8, #e8d5b5); border-radius:20px; padding:40px; max-width:400px; width:90%; text-align:center; border:3px solid #dc3545; box-shadow:0 20px 60px rgba(0,0,0,0.8);">
-            <div style="font-size:60px; margin-bottom:10px;">💀</div>
+            <div class="mb-skull" style="font-size:60px; margin-bottom:10px;">💀</div>
             <h2 style="color:#dc3545; margin-bottom:10px;" data-i18n="game.bankruptModal.title">AR TIKRAI NORI BANKROTUOTI?</h2>
 <p style="color:#3d2b1f; margin-bottom:12px; font-size:16px;" data-i18n-html="game.bankruptModal.text">Prarasi visus pinigus ir objektus!<br>Žaidimą galėsi tik stebėti.</p>
 <p id="bankruptCountdown" style="color:#6c757d; margin-bottom:16px; font-size:14px; font-weight:700;" data-i18n="html.decideIn60">⏱️ Liko 60 s apsispręsti</p>
-<div style="display:flex; gap:10px; justify-content:center;">
+<div class="mb-actions" style="display:flex; gap:10px; justify-content:center;">
     <button onclick="confirmBankrupt()" style="flex:1; padding:12px 20px; border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; background:linear-gradient(145deg, #dc3545, #a71d2a); color:#fff;" data-i18n="game.bankruptModal.confirm">✅ TAIP, BANKROTUOTI</button>
     <button onclick="cancelBankrupt()" style="flex:1; padding:12px 20px; border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; background:linear-gradient(145deg, #6c757d, #495057); color:#fff;" data-i18n="game.bankruptModal.cancel">❌ NE, GRĮŽTI</button>
 </div>
@@ -867,7 +889,7 @@
     <!-- BANKROTAVIMO PRANEŠIMAS -->
     <div id="bankruptMessage" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9999; justify-content:center; align-items:center;">
         <div style="background:linear-gradient(145deg, #f5f0e8, #e8d5b5); border-radius:20px; padding:40px; max-width:400px; width:90%; text-align:center; border:3px solid #dc3545; box-shadow:0 20px 60px rgba(0,0,0,0.8);">
-            <div style="font-size:80px; margin-bottom:10px;">💀</div>
+            <div class="mb-skull" style="font-size:80px; margin-bottom:10px;">💀</div>
 <h2 style="color:#dc3545; margin-bottom:10px;" data-i18n="game.bankruptMessage.title">TU BANKROTAVAI!</h2>
 <p style="color:#3d2b1f; margin-bottom:20px; font-size:16px;" data-i18n-html="game.bankruptMessage.text">Praradai visus pinigus ir objektus.<br>Dabar gali tik stebėti žaidimą ir rašyti chate.</p>
 <button onclick="closeBankruptMessage()" style="padding:12px 40px; border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; background:linear-gradient(145deg, #28a745, #1e7e34); color:#fff;" data-i18n="game.bankruptMessage.ok">OK, SUPRASTAU</button>
@@ -938,13 +960,16 @@
                     <label style="font-weight:600;" data-i18n="html.choosePlayer">Pasirink žaidėją:</label>
                     <select id="tradeTargetPlayer" style="width:100%; padding:10px; border-radius:8px; border:1px solid #c9a84c; margin:5px 0;"></select>
                     
+                    <div class="trade-cols"><div class="trade-col">
                     <label style="font-weight:700; margin-top:10px; display:block; color:#28a745; font-size:14px;" data-i18n="html.youOffer">🟢 KĄ SIŪLAI (tavo kortelės, atiduodi):</label>
                     <div id="tradeOfferFields" style="background:rgba(255,255,255,0.3); border-radius:8px; padding:5px; margin:5px 0; max-height:150px; overflow-y:auto;"></div>
-                    <input type="number" id="tradeOfferMoney" placeholder="Pridėti pinigų (€)" data-i18n-placeholder="html.addMoney" style="width:100%; padding:10px; border-radius:8px; border:1px solid #c9a84c; margin:5px 0;">
+                    <input type="number" inputmode="numeric" min="0" id="tradeOfferMoney" placeholder="Pridėti pinigų (€)" data-i18n-placeholder="html.addMoney" style="width:100%; padding:10px; border-radius:8px; border:1px solid #c9a84c; margin:5px 0;">
                     
+                    </div><div class="trade-col">
                     <label style="font-weight:700; margin-top:10px; display:block; color:#dc3545; font-size:14px;" data-i18n="html.youRequest">🔴 KO PRAŠAI (svetimos kortelės, gauni):</label>
                     <div id="tradeRequestFields" style="background:rgba(255,255,255,0.3); border-radius:8px; padding:5px; margin:5px 0; max-height:150px; overflow-y:auto;"></div>
-                    <input type="number" id="tradeRequestMoney" placeholder="Prašyti pinigų (€)" data-i18n-placeholder="html.requestMoney" style="width:100%; padding:10px; border-radius:8px; border:1px solid #c9a84c; margin:5px 0;">
+                    <input type="number" inputmode="numeric" min="0" id="tradeRequestMoney" placeholder="Prašyti pinigų (€)" data-i18n-placeholder="html.requestMoney" style="width:100%; padding:10px; border-radius:8px; border:1px solid #c9a84c; margin:5px 0;">
+                    </div></div>
                 </div>
                 <div class="trade-actions">
                 <button onclick="confirmProposeTrade()" class="btn-trade-option" style="width:100%; padding:12px; margin:5px 0; border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; background:linear-gradient(145deg, #17a2b8, #138496); color:#fff;" data-i18n="html.sendOffer">
@@ -962,7 +987,7 @@
     <div id="tradeOfferModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.8); z-index:9997; justify-content:center; align-items:center;">
         <div style="background:linear-gradient(145deg, #f5f0e8, #e8d5b5); border-radius:20px; padding:30px; max-width:550px; width:90%; max-height:90vh; overflow-y:auto; text-align:center; border:3px solid #17a2b8; box-shadow:0 20px 60px rgba(0,0,0,0.8);">
             <h2 style="color:#17a2b8; margin-bottom:15px;" data-i18n="game.tradeOffer.title">📩 GAUTAS PASIŪLYMAS</h2>
-            <div style="margin:15px 0; text-align:left; padding:15px; background:rgba(255,255,255,0.3); border-radius:10px;">
+            <div class="offer-body" style="margin:15px 0; text-align:left; padding:15px; background:rgba(255,255,255,0.3); border-radius:10px;">
                 <p style="margin-bottom:10px;"><strong data-i18n="html.offers">Siūlo:</strong> <span id="offerFromPlayer" style="color:#1a6b3c; font-weight:700;"></span></p>
                 
                 <div style="background:rgba(255,255,255,0.4); border-radius:8px; padding:8px; margin-bottom:10px;">
@@ -979,7 +1004,7 @@
                     <div id="requestMoneyDisplay" style="font-size:13px; color:#dc3545; font-weight:700; margin-top:6px;"></div>
                 </div>
             </div>
-            <div style="display:flex; gap:10px; justify-content:center;">
+            <div class="offer-actions" style="display:flex; gap:10px; justify-content:center;">
                 <button onclick="acceptTrade()" class="btn-trade-option" style="flex:1; padding:12px; border:none; border-radius:10px; font-size:16px; font-weight:700; cursor:pointer; background:linear-gradient(145deg, #28a745, #1e7e34); color:#fff;" data-i18n="html.accept">
                     ✅ PRIIMTI
                 </button>
@@ -1035,7 +1060,7 @@
                 </div>
                 
                 <div style="display:flex; gap:8px;">
-                    <input type="number" id="auctionBidInput" placeholder="Įvesk savo sumą (€)" data-i18n-placeholder="html.enterAmount" style="flex:1; padding:10px; border-radius:8px; border:2px solid #c9a84c; font-size:14px; font-weight:600;">
+                    <input type="number" inputmode="numeric" min="0" id="auctionBidInput" placeholder="Įvesk savo sumą (€)" data-i18n-placeholder="html.enterAmount" style="flex:1; padding:10px; border-radius:8px; border:2px solid #c9a84c; font-size:14px; font-weight:600;">
                     <button onclick="placeBid()" class="btn-trade-option" style="padding:10px 20px; border:none; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; background:linear-gradient(145deg, #17a2b8, #138496); color:#fff;" data-i18n="html.bid">
                         💰 Siūlyti
                     </button>
@@ -1132,8 +1157,8 @@
 
     <!-- 🏆 LAIMĖJIMO MODALAS -->
 <div id="winnerModal" style="display:none; position:fixed; top:0; left:0; width:100%; height:100%; background:rgba(0,0,0,0.9); z-index:99999; justify-content:center; align-items:center; overflow:hidden;">
-    <div style="text-align:center; padding:40px; position:relative; z-index:2;">
-        <div style="font-size:120px; margin-bottom:20px; animation: winnerBounce 1s ease-in-out infinite;">🏆</div>
+    <div class="winner-box" style="text-align:center; padding:40px; position:relative; z-index:2;">
+        <div class="winner-cup" style="font-size:120px; margin-bottom:20px; animation: winnerBounce 1s ease-in-out infinite;">🏆</div>
         <h1 style="color:#ffd700; font-size:56px; margin-bottom:20px; text-shadow: 0 0 30px rgba(255,215,0,0.8), 0 4px 20px rgba(0,0,0,0.9); animation: winnerGlow 2s ease-in-out infinite;" data-i18n="game.winner.title">LAIMĖTOJAS!</h1>
         <p id="winnerName" style="color:#fff; font-size:36px; font-weight:700; margin-bottom:30px; text-shadow: 0 2px 10px rgba(0,0,0,0.8);">---</p>
         <div id="winnerStats" style="color:#d4b896; font-size:16px; margin-bottom:30px;"></div>
@@ -1253,6 +1278,8 @@
                     targetPage.style.justifyContent = 'center';
                     targetPage.style.minHeight = '100vh';
                 }
+                // 📱 Vaizdas verčiamas gulsčiai tik žaidime – pakeitus puslapį perskaičiuojam
+                if (typeof applyCompactLayout === 'function') setTimeout(applyCompactLayout, 0);
             }
         }
         
@@ -1347,7 +1374,7 @@
             }
             
             btn.disabled = true;
-            btn.textContent = '⏳ Tikrinama...';
+            btn.textContent = t('common.loading');
             
             try {
                 const response = await fetch('/api/auth/forgot-password/verify-user', {
@@ -1361,7 +1388,7 @@
                 if (data.error) {
                     errorEl.textContent = '❌ ' + trSrv(data.error);
                     btn.disabled = false;
-                    btn.textContent = '➡️ Toliau';
+                    btn.textContent = t('forgot.next');
                     return;
                 }
                 
@@ -1376,7 +1403,7 @@
                 document.getElementById('forgotQuestionText').textContent = trQuestion(data.question);
                 
                 btn.disabled = false;
-                btn.textContent = '➡️ Toliau';
+                btn.textContent = t('forgot.next');
                 
                 console.log('✅ 1 etapas baigtas. Klausimas:', data.question);
                 
@@ -1384,7 +1411,7 @@
                 console.error('❌ Klaida:', err);
                 errorEl.textContent = tf('cli.auth.serverRetry');
                 btn.disabled = false;
-                btn.textContent = '➡️ Toliau';
+                btn.textContent = t('forgot.next');
             }
         }
 
@@ -1401,7 +1428,7 @@
             }
             
             btn.disabled = true;
-            btn.textContent = '⏳ Tikrinama...';
+            btn.textContent = t('common.loading');
             
             try {
                 const response = await fetch('/api/auth/forgot-password/verify-answer', {
@@ -1419,7 +1446,7 @@
                 if (data.error) {
                     errorEl.textContent = '❌ ' + trSrv(data.error);
                     btn.disabled = false;
-                    btn.textContent = '➡️ Toliau';
+                    btn.textContent = t('forgot.next');
                     return;
                 }
                 
@@ -1431,7 +1458,7 @@
                 document.getElementById('forgotStep3').style.display = 'block';
                 
                 btn.disabled = false;
-                btn.textContent = '➡️ Toliau';
+                btn.textContent = t('forgot.next');
                 
                 console.log('✅ 2 etapas baigtas');
                 
@@ -1439,7 +1466,7 @@
                 console.error('❌ Klaida:', err);
                 errorEl.textContent = tf('cli.auth.serverRetry');
                 btn.disabled = false;
-                btn.textContent = '➡️ Toliau';
+                btn.textContent = t('forgot.next');
             }
         }
 
@@ -1569,7 +1596,7 @@
     }
     
     btn.disabled = true;
-    btn.textContent = '⏳ Registruojama...';
+    btn.textContent = t('common.loading');
     
     try {
         const response = await fetch('/api/auth/register', {
@@ -1589,7 +1616,7 @@
                 if (data.error) {
                     errorEl.textContent = '❌ ' + trSrv(data.error);
                     btn.disabled = false;
-                    btn.textContent = '✅ Registruotis';
+                    btn.textContent = t('register.submit');
                     return;
                 }
                 
@@ -1602,6 +1629,7 @@
                 
                 currentUser = data;
                 updateLandingUI();
+                authFormDone(btn, 'register.submit', ['registerPassword', 'registerPasswordConfirm', 'registerSecurityAnswer']);
                 
                 alert(tf('cli.auth.welcomeNew', { name: data.username }));
                 goToMenu();
@@ -1610,8 +1638,16 @@
                 console.error('❌ Registracijos klaida:', err);
                 errorEl.textContent = tf('cli.auth.serverRetry');
                 btn.disabled = false;
-                btn.textContent = '✅ Registruotis';
+                btn.textContent = t('register.submit');
             }
+        }
+
+        // Po registracijos / prisijungimo: forma paruošiama kitam kartui, o serveris sužino, kas žaidžia
+        // (kitaip iki puslapio perkrovimo žaidėjas serveriui liktų svečias – neveiktų pauzė ir statistika)
+        function authFormDone(btn, textKey, clearIds) {
+            if (btn) { btn.disabled = false; btn.textContent = t(textKey); }
+            (clearIds || []).forEach(id => { const el = document.getElementById(id); if (el) el.value = ''; });
+            if (typeof refreshSocketAuth === 'function') refreshSocketAuth();
         }
 
         async function submitLogin() {
@@ -1628,7 +1664,7 @@
             }
             
             btn.disabled = true;
-            btn.textContent = '⏳ Jungiamasi...';
+            btn.textContent = t('common.loading');
             
             try {
                 const response = await fetch('/api/auth/login', {
@@ -1642,7 +1678,7 @@
                 if (data.error) {
                     errorEl.textContent = '❌ ' + trSrv(data.error);
                     btn.disabled = false;
-                    btn.textContent = '✅ Prisijungti';
+                    btn.textContent = t('login.submit');
                     return;
                 }
                 
@@ -1655,6 +1691,7 @@
                 
                 currentUser = data;
                 updateLandingUI();
+                authFormDone(btn, 'login.submit', ['loginPassword']);
                 
                 alert(tf('cli.auth.welcomeBack', { name: data.username }));
                 goToMenu();
@@ -1663,7 +1700,7 @@
                 console.error('❌ Prisijungimo klaida:', err);
                 errorEl.textContent = tf('cli.auth.serverRetry');
                 btn.disabled = false;
-                btn.textContent = '✅ Prisijungti';
+                btn.textContent = t('login.submit');
             }
         }
 
@@ -1752,11 +1789,12 @@
         // ============================================
 
         function logout() {
-            if (!confirm('🚪 Ar tikrai nori atsijungti?')) return;
+            if (!confirm(tf('cli.auth.logoutConfirm'))) return;
             
             localStorage.removeItem('bancrupt_token');
             localStorage.removeItem('bancrupt_user');
             currentUser = null;
+            if (typeof refreshSocketAuth === 'function') refreshSocketAuth();
             
             updateLandingUI();
             goToLanding();
@@ -1966,7 +2004,7 @@ async function changePassword() {
         
     } catch (err) {
         console.error('❌ Change password klaida:', err);
-        errorEl.textContent = '❌ Serverio klaida';
+        errorEl.textContent = tf('cli.auth.serverRetry');
     }
 }
 

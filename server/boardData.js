@@ -58,7 +58,7 @@ const boardData = [
     { id: 41, name: 'Gargždai', type: 'property', color: '#2c3e50', cost: 380, icon: '' },
     
     // KAMPAS 4: KELIAUK Į KALĖJIMĄ
-    { id: 42, name: 'Keliauk i kaleimą', type: 'go-to-jail', color: '#dc3545', cost: 0, icon: '🚨' },
+    { id: 42, name: 'KELIAUK Į KALĖJIMĄ', type: 'go-to-jail', color: '#dc3545', cost: 0, icon: '🚨' },
     
     // KAIRĖ
     { id: 43, name: 'Kaunas', type: 'property', color: '#1a237e', cost: 390, icon: '' },

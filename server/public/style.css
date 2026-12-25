@@ -6018,7 +6018,7 @@ body.board-3d .fx-layer, body.board-3dp .fx-layer { transform-style: flat; }
 .fx2-flash { position: absolute; border-radius: 50%; pointer-events: none; mix-blend-mode: screen; z-index: 3;
   background: radial-gradient(circle, rgba(255,255,255,.95) 0%, rgba(150,210,255,.7) 18%, rgba(60,110,255,.35) 40%, rgba(40,60,255,0) 70%); }
 /* VMI kortelė (glassmorphism) */
-.fx2-card { position: absolute; z-index: 2; box-sizing: border-box; padding: 6% 7%; border-radius: 14px; color: #fff; font-size: var(--fs, 18px);
+.fx2-card { position: absolute; z-index: 2; box-sizing: border-box; padding: .54em .63em; border-radius: 14px; color: #fff; font-size: var(--fs, 18px);
   display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
   background: linear-gradient(135deg, rgba(30,60,120,.88), rgba(10,25,60,.92) 60%, rgba(60,20,90,.9));
   border: 1px solid rgba(255,255,255,.35); box-shadow: 0 18px 40px rgba(0,0,0,.45), inset 0 1px 0 rgba(255,255,255,.4);
@@ -6829,6 +6829,8 @@ body.cmp #buildWindowPanel.in-cell5 .bw-left { font-size: 11px; }
 #tradeTargetChips { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin: 6px 0 8px; }
 #tradeTargetChips .ttc {
     display: inline-flex;
+    flex-direction: row;      /* .ttc naudoja ir ėjimo laikmatis (stulpeliu) – čia būtinai eilute */
+    margin-top: 0;
     align-items: center;
     gap: 6px;
     min-width: 0;
@@ -7765,3 +7767,297 @@ body.board-3d .amb-gif-overlay .amb-gif-bg, body.board-3dp .amb-gif-overlay .amb
 /* 🧪 Testuotojo pasirinkimas, ant ko sustos ratas */
 #wheelBox .wh-test { display: flex; align-items: center; gap: 6px; font-size: 13px; }
 #wheelBox .wh-test-sel { background: #1a0d3a; color: #ffe082; border: 1px solid #ffc94a; border-radius: 8px; padding: 4px 8px; font-weight: 700; font-size: 13px; }
+
+
+/* ============================================================
+   📱 TELEFONAS: pavadinimai, meniu ir viso ekrano mygtukai (2026-12-24)
+   ============================================================ */
+/* 🔤 Pavadinimai: žodis neskyla, jei netelpa – mažesnės raidės (dydį paskaičiuoja fitCellNames) */
+#board .cell > .cell-name { overflow-wrap: normal !important; word-wrap: normal !important; word-break: normal !important;
+    overflow: visible !important; }   /* „overflow: hidden“ nukirpdavo Š, Ž, Ė viršūnes */
+#board .cell[data-nf] > .cell-name { font-size: var(--nfs) !important; }
+#board .cell[data-nf="2"]:not(.corner) > .cell-name,
+#board .cell[data-nf="3"]:not(.corner) > .cell-name { transform: translate(-50%, calc(-75% - var(--nfl, 0px))) !important; }
+#board .cell[data-nf="3"]:not(.corner) > .cell-cost { transform: translate(-50%, calc(30% - var(--nfu, 0px))) !important; }
+/* Siaurame langelyje dviejų žodžių pavadinimas – dviem stulpeliais, o ne su daugtaškiu */
+body.cmp-narrow .row-top .cell:not(.corner) > .cell-name,
+body.cmp-narrow .row-bottom .cell:not(.corner) > .cell-name { white-space: normal !important; }
+/* Šoniniuose langeliuose pavadinimas ir kaina – šalia spalvotos juostos, o ne ant jos */
+body.cmp #board .row-middle-left .cell.property > .cell-name,
+body.cmp #board .row-middle-left .cell.property > .cell-cost { left: 39%; max-width: 76% !important; }
+body.cmp #board .row-middle-right .cell.property > .cell-name,
+body.cmp #board .row-middle-right .cell.property > .cell-cost { left: 61%; max-width: 76% !important; }
+
+/* ☰ ir ⛶ – VALDYMO langelio kampuose; geltonas skirtukas langelių nebedengia */
+.ctrl-menu-btn, .ctrl-fs-btn { display: none; }
+body.cmp:not(.lp-open):not(.wr-open) #leftPanelToggle { display: none !important; }
+body.cmp .ctrl-settings-btn {
+    width: calc(32px / var(--c-zoom, 1)); height: calc(32px / var(--c-zoom, 1));
+    font-size: calc(18px / var(--c-zoom, 1)); line-height: calc(32px / var(--c-zoom, 1));
+    top: 0; right: 0; border-radius: calc(8px / var(--c-zoom, 1));
+}
+body.cmp .ctrl-menu-btn { display: block; left: 0; right: auto; font-weight: 900; color: #000; }
+body.cmp.fs-ok .ctrl-fs-btn { display: grid; place-items: center; right: calc(32px / var(--c-zoom, 1)); color: #000; }
+.ctrl-fs-btn svg { width: 56%; height: 56%; display: block; }
+.ctrl-menu-btn:hover, .ctrl-fs-btn:hover { transform: none; }
+
+/* 📱 Užuomina „Pasuk telefoną“ – apačioje, kad neuždengtų kauliukų ir mygtukų */
+#rotateHint { top: auto; bottom: 96px; }
+
+/* 📲 Programėlė */
+.landing-install {
+    display: block; margin: 12px auto 0; padding: 10px 18px; border-radius: 999px;
+    border: 1.5px solid rgba(255,215,0,0.55); background: rgba(0,0,0,0.18); color: #ffd700;
+    font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer;
+}
+.landing-install:hover { background: rgba(255,215,0,0.15); }
+#installHelp { display: none; position: fixed; inset: 0; z-index: 100060; background: rgba(0,0,0,.8); justify-content: center; align-items: center; padding: 16px; box-sizing: border-box; }
+.ih-card { max-width: 440px; padding: 22px 20px; }
+.ih-steps { margin: 0 0 16px; padding: 0; list-style: none; counter-reset: ih; }
+.ih-steps li { counter-increment: ih; position: relative; padding: 9px 0 9px 44px; color: #fff; font-size: 15px; line-height: 1.35; min-height: 30px; }
+.ih-steps li::before { content: counter(ih); position: absolute; left: 0; top: 7px; width: 30px; height: 30px; border-radius: 50%; background: #ffd700; color: #1a3a1a; font-weight: 900; display: grid; place-items: center; }
+.ih-warn { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: rgba(255,215,0,.14); border: 1px solid rgba(255,215,0,.5); color: #ffe082; font-size: 14px; line-height: 1.35; }
+.ih-ok { display: block; width: 100%; border: 0; border-radius: 10px; padding: 12px; font-size: 16px; font-weight: 800; cursor: pointer; font-family: inherit; }
+
+/* 🖥️ Kompiuteryje paslėpus panelę geltonas skirtukas telpa paraštėje ir nebedengia langelių */
+body:not(.cmp) #gameBody:has(#leftPanel.hidden) #leftPanelToggle { width: 16px; height: 60px; font-size: 11px; border-radius: 0 9px 9px 0; }
+
+/* 📱 GIF telefone stačiai – kitoje lentos pusėje nei langelio animacija */
+.amb-gif-overlay.gif-low .amb-gif-frame { justify-content: flex-end; padding-bottom: 7cqh; box-sizing: border-box; }
+.amb-gif-overlay.gif-high .amb-gif-frame { justify-content: flex-start; padding-top: 7cqh; box-sizing: border-box; }
+body.cmp .amb-gif-cap { max-width: 96%; box-sizing: border-box; white-space: normal; text-align: center; padding: 5px 12px; line-height: 1.2; }
+
+/* 🔨 Vykstantis aukcionas – mygtukas grįžti į langą */
+#auctionChip { position: fixed; left: 50%; bottom: calc(14px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 9990; display: flex; align-items: center; gap: 8px; max-width: calc(100vw - 24px);
+    min-height: 44px; padding: 8px 16px; border: 2px solid #ffc107; border-radius: 999px; background: linear-gradient(145deg, #3d2b1f, #241710); color: #fff; font: 600 14px/1.1 inherit; font-family: inherit; cursor: pointer;
+    box-shadow: 0 8px 26px rgba(0,0,0,.6); white-space: nowrap; animation: auctionChipPulse 1.6s ease-in-out infinite; }
+#auctionChip b { overflow: hidden; text-overflow: ellipsis; color: #ffd54a; }
+#auctionChip i { font-style: normal; color: #ff8a80; font-variant-numeric: tabular-nums; }
+@keyframes auctionChipPulse { 50% { box-shadow: 0 8px 26px rgba(0,0,0,.6), 0 0 0 6px rgba(255,193,7,.22); } }
+@media (prefers-reduced-motion: reduce) { #auctionChip { animation: none; } }
+
+/* 📴 Laukiamajame dingęs žaidėjas */
+.wr-seat.offline { opacity: .55; }
+.wr-seat.offline .wr-kick { opacity: 1; }
+
+/* ============================================================
+   🪟 ŽAIDIMO LANGAI: telpa ekrane (arba slenkasi), viršus nenukertamas, spalvos dera visose temose.
+   Aukštis – procentais, o ne vh: tada teisingai veikia ir įjungus „Versti gulsčiai“.
+   ============================================================ */
+#tradingModal, #tradeOfferModal, #auctionModal, #demolishModal, #voteKickModal, #bankruptModal, #bankruptMessage,
+#winnerModal, #feedbackModal, #statsModal, #gameStatsModal, #leadersModal { box-sizing: border-box; overflow: hidden !important; }
+#tradingModal > div, #tradeOfferModal > div, #auctionModal > div, #demolishModal > div, #voteKickModal > div,
+#bankruptModal > div, #bankruptMessage > div, #winnerModal > div, #feedbackModal > div, #statsModal > div,
+#gameStatsModal > div, #leadersModal > div { max-height: 100% !important; overflow-y: auto !important; box-sizing: border-box; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
+#winnerModal > div { overflow: visible !important; }
+
+/* tamsus tekstas šviesiuose languose (anksčiau dalis užrašų paveldėjo geltoną ir buvo neįskaitomi) */
+#tradingModal > div, #tradeOfferModal > div, #auctionModal > div, #demolishModal > div, #voteKickModal > div,
+#bankruptModal > div, #bankruptMessage > div { color: #3d2b1f; }
+
+/* mygtukų tekstas visada matomas visas */
+.offer-actions button, .mb-actions button, #auctionBidControls button { min-width: 0; }
+.offer-actions button { white-space: normal !important; overflow: visible !important; text-overflow: clip !important; line-height: 1.15; }
+#auctionBidInput { min-width: 0; }
+#auctionBidControls button[onclick="placeBid()"] { flex: 0 0 auto; width: auto !important; margin: 0 !important; }
+
+/* 📱 telefonas */
+body.cmp #tradingModal, body.cmp #tradeOfferModal, body.cmp #auctionModal, body.cmp #demolishModal, body.cmp #voteKickModal,
+body.cmp #bankruptModal, body.cmp #bankruptMessage, body.cmp #winnerModal { padding: 10px !important; }
+body.cmp #tradingModal > div, body.cmp #tradeOfferModal > div, body.cmp #auctionModal > div, body.cmp #demolishModal > div,
+body.cmp #voteKickModal > div { width: 100% !important; padding: 16px 14px !important; }
+body.cmp #bankruptModal > div, body.cmp #bankruptMessage > div { width: 100% !important; padding: 18px 16px !important; }
+body.cmp .mb-skull { font-size: 44px !important; margin-bottom: 4px !important; }
+body.cmp .mb-actions button { padding: 12px 8px !important; font-size: 15px !important; }
+body.cmp.cmp-portrait .offer-actions { flex-direction: column; gap: 8px !important; }
+body.cmp.cmp-portrait .offer-actions button { flex: 0 0 auto !important; min-height: 44px; }
+body.cmp #tradingModal .trade-actions { bottom: -16px; margin: 8px -14px -16px; padding: 12px 14px 12px; }
+body.cmp #tradeTargetChips .ttc { min-height: 40px; }
+body.cmp .winner-box { padding: 10px 14px !important; max-width: 100%; }
+body.cmp .winner-cup { font-size: 84px !important; margin-bottom: 8px !important; }
+body.cmp .winner-box h1 { font-size: 38px !important; margin-bottom: 10px !important; letter-spacing: 0; }
+body.cmp #winnerName { font-size: 28px !important; margin-bottom: 14px !important; overflow-wrap: anywhere; }
+body.cmp #winnerStats { margin-bottom: 18px !important; }
+body.cmp .winner-box button[onclick*="openFeedback"] { padding: 10px 6px; }
+.kick-popup { box-sizing: border-box; max-height: calc(100% - 16px); overflow-y: auto; }
+
+/* 📱 telefonas gulsčiai: mažai aukščio – viskas suspausta, aukcionas ir pasiūlymas dviem stulpeliais */
+body.cmp.cmp-landscape #tradingModal > div, body.cmp.cmp-landscape #demolishModal > div, body.cmp.cmp-landscape #voteKickModal > div { max-width: 640px !important; padding: 10px 16px !important; }
+body.cmp.cmp-landscape #tradingModal h2 { display: inline-block; font-size: 18px; margin: 0 10px 0 0 !important; vertical-align: middle; }
+body.cmp.cmp-landscape #tradeMyMoney { display: inline-block; width: auto; vertical-align: middle; margin: 0 !important; padding: 3px 12px; }
+body.cmp.cmp-landscape #tradingModal h3 { font-size: 14px; margin: 4px 0 0; }
+body.cmp.cmp-landscape #tradingModal p { font-size: 11.5px !important; line-height: 1.3 !important; margin: 2px 0; }
+body.cmp.cmp-landscape #tradingOptions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+body.cmp.cmp-landscape #tradingOptions[style*="none"] { display: none !important; }
+body.cmp.cmp-landscape #tradingOptions button { margin: 0 !important; padding: 14px 8px !important; font-size: 14px !important; }
+body.cmp.cmp-landscape #sellableProperties, body.cmp.cmp-landscape #auctionableProperties { margin: 4px 0 !important; }
+body.cmp.cmp-landscape #tradingModal .trade-actions { bottom: -10px; margin: 4px -16px -10px; padding: 8px 16px 8px; }
+body.cmp.cmp-landscape #tradingModal .trade-actions button { padding: 8px 6px !important; }
+body.cmp.cmp-landscape .trade-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+body.cmp.cmp-landscape .trade-col { min-width: 0; }
+body.cmp.cmp-landscape .trade-col label { margin-top: 2px !important; font-size: 12px !important; }
+body.cmp.cmp-landscape #tradeTargetChips { grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 4px 0; }
+body.cmp.cmp-landscape #tradeOfferModal > div { max-width: 700px !important; padding: 10px 16px !important; }
+body.cmp.cmp-landscape #tradeOfferModal h2 { font-size: 17px; margin: 0 0 4px !important; }
+body.cmp.cmp-landscape .offer-body { display: grid; grid-template-columns: 1fr 1fr; gap: 6px 10px; margin: 0 0 8px !important; padding: 8px !important; }
+body.cmp.cmp-landscape .offer-body > p { grid-column: 1 / -1; margin: 0 !important; }
+body.cmp.cmp-landscape .offer-body > hr { display: none; }
+body.cmp.cmp-landscape .offer-body > div { margin: 0 !important; }
+body.cmp.cmp-landscape #auctionModal > div { max-width: 700px !important; padding: 10px 16px !important; display: grid; grid-template-columns: 1.1fr 1fr; gap: 8px 16px; align-items: start; }
+body.cmp.cmp-landscape #auctionModal h2 { grid-column: 1 / -1; font-size: 18px; margin: 0 !important; }
+body.cmp.cmp-landscape #auctionContent { grid-row: 2 / span 3; margin: 0 !important; padding: 8px 12px !important; }
+body.cmp.cmp-landscape #auctionContent p { margin: 3px 0 !important; }
+body.cmp.cmp-landscape #auctionContent hr { margin: 5px 0 !important; }
+body.cmp.cmp-landscape #auctionContent > div { display: none !important; }
+body.cmp.cmp-landscape #auctionBidControls, body.cmp.cmp-landscape #auctionSellerNotice, body.cmp.cmp-landscape #auctionCloseBtn { grid-column: 2; margin: 0 !important; }
+body.cmp.cmp-landscape #bankruptModal > div, body.cmp.cmp-landscape #bankruptMessage > div { max-width: 520px !important; padding: 12px 18px !important; }
+body.cmp.cmp-landscape .mb-skull { font-size: 34px !important; margin: 0 !important; }
+body.cmp.cmp-landscape #bankruptModal h2, body.cmp.cmp-landscape #bankruptMessage h2 { font-size: 18px; margin-bottom: 6px !important; }
+body.cmp.cmp-landscape #bankruptModal p, body.cmp.cmp-landscape #bankruptMessage p { font-size: 14px !important; margin-bottom: 8px !important; }
+body.cmp.cmp-landscape .winner-cup { font-size: 52px !important; margin-bottom: 0 !important; }
+body.cmp.cmp-landscape .winner-box h1 { font-size: 30px !important; margin-bottom: 4px !important; }
+body.cmp.cmp-landscape #winnerName { font-size: 24px !important; margin-bottom: 6px !important; }
+body.cmp.cmp-landscape #winnerStats { font-size: 14px !important; margin-bottom: 10px !important; }
+body.cmp.cmp-landscape .winner-box button[onclick="closeWinnerModal()"] { padding: 11px 36px !important; font-size: 17px !important; }
+body.cmp.cmp-landscape .winner-box > div:last-child { margin-top: 4px !important; }
+body.cmp.cmp-landscape .kick-popup { padding: 12px 20px !important; }
+body.cmp.cmp-landscape .kick-popup > div:first-child { font-size: 30px !important; margin: 0 !important; }
+body.cmp.cmp-landscape .kick-popup h2 { font-size: 18px; margin-bottom: 6px !important; }
+body.cmp.cmp-landscape .kick-popup p { margin-bottom: 8px !important; }
+@media (max-height: 480px) {
+    #feedbackModal, #statsModal, #gameStatsModal, #leadersModal { padding: 8px !important; }
+    #feedbackModal > div, #statsModal > div, #gameStatsModal > div, #leadersModal > div { padding: 14px 18px !important; }
+}
+
+/* iPhone: jei įvedimo laukelio šriftas mažesnis nei 16 px, naršyklė pati priartina puslapį ir išsikreipia vaizdas */
+@media (pointer: coarse) {
+    input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not(#chatInput), textarea, select:not(.lang-select) { font-size: 16px !important; }
+}
+
+/* užuomina „Pasuk telefoną“ – po langais, kad neuždengtų jų mygtukų */
+#rotateHint { z-index: 900; }
+
+/* 🌙 tamsi tema */
+body.dark-mode #tradingModal > div, body.dark-mode #tradeOfferModal > div, body.dark-mode #auctionModal > div, body.dark-mode #demolishModal > div,
+body.dark-mode #voteKickModal > div, body.dark-mode #bankruptModal > div, body.dark-mode #bankruptMessage > div { color: var(--dm-text); }
+body.dark-mode #tradingModal .trade-actions { background: linear-gradient(to top, #1e1e1e 78%, rgba(30, 30, 30, 0)); }
+body.dark-mode #tradeMyMoney { color: #9be7b4; background: rgba(46, 204, 113, .14); border-color: rgba(155, 231, 180, .4); }
+body.dark-mode .vote-kick-card, body.dark-mode .demolish-card { background: #2c2c2c; }
+body.dark-mode .vote-kick-card .card-votes { color: #ff9a9a; }
+
+/* 🌌 neoninė tema: langai tamsūs (anksčiau likdavo šviesūs, o žydri užrašai ir mygtukai juose nesimatė) */
+body.theme-neon #tradingModal > div, body.theme-neon #tradeOfferModal > div, body.theme-neon #auctionModal > div, body.theme-neon #demolishModal > div,
+body.theme-neon #voteKickModal > div, body.theme-neon #bankruptModal > div, body.theme-neon #bankruptMessage > div {
+    background: linear-gradient(145deg, #0a0a14, #0d0d1a) !important; border: 2px solid #ff00ff !important; color: #bdf7ff !important;
+    box-shadow: 0 0 40px rgba(255, 0, 255, .45), 0 0 80px rgba(0, 255, 255, .15) !important;
+}
+body.theme-neon #tradingModal .trade-actions { background: linear-gradient(to top, #0b0b16 78%, rgba(11, 11, 22, 0)); }
+body.theme-neon #tradeMyMoney { background: rgba(0, 255, 255, .1); border-color: #00ffff; color: #bdf7ff; }
+body.theme-neon #tradeTargetChips .ttc { background: rgba(0, 255, 255, .07) !important; }
+body.theme-neon #tradeTargetChips .ttc.active { background: rgba(255, 0, 255, .18) !important; box-shadow: 0 0 0 2px #ff00ff !important; }
+body.theme-neon #tradeTargetChips .ttc-money { color: #9dffb0; }
+body.theme-neon .vote-kick-card, body.theme-neon .demolish-card { background: rgba(0, 255, 255, .07); border-color: #00ffff; }
+body.theme-neon .vote-kick-card .card-votes { color: #ff8ad8; }
+body.theme-neon #auctionContent, body.theme-neon .offer-body, body.theme-neon .offer-body > div, body.theme-neon #voteKickStatus,
+body.theme-neon #tradeOfferFields, body.theme-neon #tradeRequestFields { background: rgba(0, 255, 255, .06) !important; }
+body.theme-neon #tradingModal .trade-mini-cards, body.theme-neon #tradeOfferModal .trade-mini-cards { background: rgba(0, 0, 0, .35); }
+body.theme-neon #tradingModal [style*="#6c757d"]:not(button), body.theme-neon #voteKickModal [style*="#6c757d"]:not(button), body.theme-neon #auctionModal [style*="#6c757d"]:not(button), body.theme-neon #demolishModal [style*="#6c757d"]:not(button),
+body.theme-neon #tradingModal [style*="#3d2b1f"]:not(button), body.theme-neon #voteKickModal [style*="#3d2b1f"]:not(button), body.theme-neon #auctionModal [style*="#3d2b1f"]:not(button),
+body.theme-neon #bankruptModal [style*="#3d2b1f"]:not(button), body.theme-neon #bankruptMessage [style*="#3d2b1f"]:not(button), body.theme-neon #bankruptModal [style*="#6c757d"]:not(button) { color: #bdf7ff !important; }
+body.theme-neon #tradeOfferModal #offerFromPlayer { color: #9dffb0 !important; }
+
+/* ============================================================
+   📱 „Mesti“ ir „Prekyba“ – piršto dydžio (anksčiau telefone buvo vos ~34×13 px)
+   Vidurio langeliai sumažinti per --c-zoom, todėl tikri pikseliai = px / --c-zoom.
+   ============================================================ */
+body.cmp #center-2 .control-buttons {
+    flex: 1 1 auto; flex-wrap: nowrap; align-items: stretch;
+    gap: calc(5px / var(--c-zoom, 1)) !important;
+    padding: 0 calc(3px / var(--c-zoom, 1)) calc(2px / var(--c-zoom, 1)); box-sizing: border-box;
+}
+body.cmp #center-2 .control-buttons button {
+    flex: 1 1 0; min-width: 0; padding: 0 calc(2px / var(--c-zoom, 1)) !important; border-radius: calc(8px / var(--c-zoom, 1)) !important;
+    font-size: calc(13px / var(--c-zoom, 1)) !important; line-height: 1.1; white-space: nowrap; overflow: hidden;
+}
+body.cmp.cmp-portrait #center-2 .control-buttons { flex-direction: column; min-height: calc(62px / var(--c-zoom, 1)); max-height: calc(92px / var(--c-zoom, 1)); }
+body.cmp.cmp-portrait #center-2 #rollBtn { flex: 1.35 1 0; font-size: calc(16px / var(--c-zoom, 1)) !important; }
+body.cmp.cmp-landscape #center-2 .control-buttons { min-height: calc(30px / var(--c-zoom, 1)); max-height: calc(44px / var(--c-zoom, 1)); }
+body.cmp #center-2 #jailBtn, body.cmp #center-2 #buildBtn { font-size: calc(11.5px / var(--c-zoom, 1)) !important; min-height: calc(28px / var(--c-zoom, 1)); max-width: 100%; flex-shrink: 0; }
+
+/* pokalbio laukelis ir siuntimo mygtukas – taip pat piršto dydžio */
+body.cmp .chat-input input { font-size: calc(16px / var(--c-zoom, 1)) !important; min-height: calc(30px / var(--c-zoom, 1)); padding: 0 calc(6px / var(--c-zoom, 1)) !important; border-radius: calc(7px / var(--c-zoom, 1)); }
+body.cmp .chat-input button { min-width: calc(34px / var(--c-zoom, 1)); min-height: calc(30px / var(--c-zoom, 1)); padding: 0 !important; font-size: calc(14px / var(--c-zoom, 1)) !important; border-radius: calc(7px / var(--c-zoom, 1)); }
+body.cmp #center-2 #jailBtn { white-space: normal; line-height: 1.1; padding: calc(2px / var(--c-zoom, 1)) calc(6px / var(--c-zoom, 1)) !important; }
+body.cmp.cmp-landscape #center-2 .control-buttons button { font-size: calc(12.5px / var(--c-zoom, 1)) !important; letter-spacing: -.01em; }
+body.cmp.cmp-landscape #center-2 .control-buttons { padding-left: 0; padding-right: 0; }
+/* ☰ ⛶ ⚙️ – atskira viršutinė eilutė: nebeužlipa ant „Išeiti iš kalėjimo“, kauliukų ir pavadinimo */
+body.cmp #center-2 { padding-top: calc(31px / var(--c-zoom, 1)) !important; }
+body.cmp #center-2 h4 { position: absolute; top: calc(9px / var(--c-zoom, 1)); left: calc(34px / var(--c-zoom, 1)); right: calc(66px / var(--c-zoom, 1)); margin: 0 !important; border: 0; }
+body.cmp.cmp-portrait #center-2 h4 { display: none; }
+body.cmp #center-2 .dice-container { margin: 0 !important; min-height: calc(var(--c-dice, 58px) + 6px); flex-shrink: 0; }
+/* kalėjime: gulsčiai – mygtukas viršutinėje eilutėje, stačiai – po ja, o „Mesti“ ir „Prekyba“ greta */
+body.cmp.cmp-landscape #center-2 #jailBtn { position: absolute; top: calc(2px / var(--c-zoom, 1)); left: calc(35px / var(--c-zoom, 1)); right: calc(67px / var(--c-zoom, 1)); max-width: none; margin: 0 !important; font-size: calc(10.5px / var(--c-zoom, 1)) !important; }
+body.cmp #center-2 #jailBtn:not([style*="display:none"]):not([style*="display: none"]) ~ h4 { display: none; }
+body.cmp.cmp-portrait #center-2 #jailBtn:not([style*="display:none"]):not([style*="display: none"]) ~ .control-buttons { flex-direction: row; min-height: calc(32px / var(--c-zoom, 1)); max-height: calc(46px / var(--c-zoom, 1)); padding-left: 0; padding-right: 0; }
+body.cmp.cmp-portrait #center-2 #jailBtn:not([style*="display:none"]):not([style*="display: none"]) ~ .control-buttons button { flex: 1 1 0 !important; white-space: normal !important; font-size: calc(11px / var(--c-zoom, 1)) !important; }
+body.cmp.cmp-portrait #center-2 .control-buttons:has(+ #buildBtn:not([style*="display:none"]):not([style*="display: none"])) { flex-direction: row; min-height: calc(32px / var(--c-zoom, 1)); max-height: calc(46px / var(--c-zoom, 1)); padding-left: 0; padding-right: 0; }
+body.cmp.cmp-portrait #center-2 .control-buttons:has(+ #buildBtn:not([style*="display:none"]):not([style*="display: none"])) button { flex: 1 1 0 !important; white-space: normal !important; font-size: calc(11px / var(--c-zoom, 1)) !important; }
+body.cmp.cmp-landscape #center-2 .control-buttons:has(+ #buildBtn:not([style*="display:none"]):not([style*="display: none"])) { min-height: calc(24px / var(--c-zoom, 1)); }
+body.cmp.cmp-landscape #center-2 #buildBtn { min-height: calc(25px / var(--c-zoom, 1)); margin-top: calc(2px / var(--c-zoom, 1)) !important; padding-top: 0 !important; padding-bottom: 0 !important; }
+body.cmp .chat-input input::placeholder { font-size: calc(12px / var(--c-zoom, 1)); }
+body.cmp.cmp-landscape #center-2 { padding-top: calc(28px / var(--c-zoom, 1)) !important; }
+/* mažame gulsčiame ekrane pilnas užrašas netelpa – trumpas ženklas (pilnas tekstas lieka užuominoje) */
+body.cmp.cmp-jshort #center-2 #jailBtn { font-size: 0 !important; }
+body.cmp.cmp-jshort #center-2 #jailBtn::before { content: '🔓 €50'; font-size: calc(14px / var(--c-zoom, 1)); font-weight: 800; white-space: nowrap; }
+body.cmp #uiTourBubble .tour-skip { min-height: 36px; padding: 6px 8px; font-size: 13px; }
+
+/* 🎡 Kai ratą suka KITAS žaidėjas, jis neuždengia mano atidaryto lango (aukciono, pasiūlymo, balsavimo) */
+#wheelBox:not(.mine) { z-index: 9980; }
+
+/* 📖 Taisyklės: „Supratau“ prilipęs prie pat apačios, po juo tekstas nebeprasišviečia */
+#rulesModal .rules-close { bottom: -30px; margin-bottom: -14px; box-shadow: 0 0 0 16px var(--rules-bg, #ead9bd), 0 4px 12px rgba(0,0,0,.35); clip-path: inset(-8px -16px -30px -16px); }
+body.dark-mode #rulesModal .rules-close { --rules-bg: #1e1e1e; }
+body.theme-neon #rulesModal .rules-close { --rules-bg: #0b0b16; }
+
+/* ⚙️ Nustatymai tamsioje ir neoninėje temoje: langas tamsus, o pasirinkta reikšmė aiškiai matoma */
+body.dark-mode #settingsModal .st-box { background: var(--dm-panel); color: var(--dm-text); }
+body.dark-mode #settingsModal h2 { color: #6fdc9a; }
+body.dark-mode #settingsModal .st-sec { background: rgba(255,255,255,.05); border-color: rgba(201,168,76,.35); }
+body.dark-mode #settingsModal .st-sec h3 { color: #e3c56a; }
+body.dark-mode #settingsModal .st-row { border-top-color: rgba(255,255,255,.12); }
+body.dark-mode #settingsModal .st-lbl small { color: #a99c8a; }
+body.dark-mode #settingsModal .st-seg, body.dark-mode #settingsModal .st-btn, body.dark-mode #settingsModal .st-mini, body.dark-mode #settingsModal .st-select { background: #2b2b2b; color: var(--dm-text); }
+body.dark-mode #settingsModal .st-seg button { color: #e6dccb; }
+body.dark-mode #settingsModal .st-seg button.on { color: #fff; }
+
+body.theme-neon #settingsModal .st-box, body.theme-neon #rulesModal .rules-content, body.theme-neon .public-games-content,
+body.theme-neon #statsModal > div, body.theme-neon #gameStatsModal > div, body.theme-neon #leadersModal > div, body.theme-neon .mg-card {
+    background: linear-gradient(145deg, #0a0a14, #0d0d1a) !important; border-color: #ff00ff !important; color: #d8fbff !important;
+    box-shadow: 0 0 40px rgba(255, 0, 255, .4), 0 0 80px rgba(0, 255, 255, .12) !important;
+}
+body.theme-neon #settingsModal .st-sec { background: rgba(0, 255, 255, .05); border-color: rgba(0, 255, 255, .35); }
+body.theme-neon #settingsModal .st-row { border-top-color: rgba(0, 255, 255, .2); }
+body.theme-neon #settingsModal .st-lbl { color: #d8fbff; }
+body.theme-neon #settingsModal .st-lbl small { color: #8fb9c4; }
+body.theme-neon #settingsModal .st-seg { background: transparent; border-color: #00ffff; }
+body.theme-neon #settingsModal .st-seg button { border: none !important; box-shadow: none !important; text-shadow: none !important; color: #9be9f2 !important; }
+body.theme-neon #settingsModal .st-seg button + button { border-left: 1px solid rgba(0, 255, 255, .4) !important; }
+body.theme-neon #settingsModal .st-seg button.on { background: linear-gradient(145deg, #ff2fd0, #a800ff) !important; color: #fff !important; }
+body.theme-neon #settingsModal .st-slider input { accent-color: #ff2fd0; }
+body.theme-neon #settingsModal .st-select { background: #0d0d1a; color: #d8fbff; border-color: #00ffff; }
+body.theme-neon #rulesModal .rules-content p, body.theme-neon #rulesModal .rules-content li, body.theme-neon #rulesModal .rules-content strong { color: #d8fbff; }
+body.theme-neon #rulesModal .rules-close { background: #14142a !important; }
+body.theme-neon #feedbackModal label, body.theme-neon #feedbackModal label span { color: #d8fbff !important; }
+#rulesModal, #publicGamesModal { z-index: 99970; }
+body.theme-neon #auctionModal #auctionContent, body.theme-neon #auctionModal #auctionContent p, body.theme-neon #auctionModal #auctionContent strong, body.theme-neon #auctionModal #auctionContent span { color: #d8fbff; }
+
+/* Nustatymai, taisyklės, vieši stalai, mano žaidimai: aukštis irgi procentais (ne vh) – įjungus „Versti gulsčiai“
+   langas nebeišlipa už ekrano ir ✕ / „Supratau“ visada pasiekiami */
+#rulesModal, #publicGamesModal, #myGamesModal, #installHelp, #settingsModal { box-sizing: border-box; overflow: hidden !important; }
+#settingsModal .st-box, #rulesModal .rules-content, #publicGamesModal .public-games-content, #myGamesModal .mg-card, #installHelp .mg-card {
+    max-height: 100% !important; overflow-y: auto; box-sizing: border-box; overscroll-behavior: contain; }
+body.cmp #rulesModal, body.cmp #publicGamesModal { padding: 10px; }
+body.cmp #rulesModal .rules-content, body.cmp #publicGamesModal .public-games-content { padding: 18px 18px 22px; }
+body.cmp #rulesModal .rules-close { bottom: -22px; margin-bottom: -10px; }
+body.force-rot #settingsModal, body.force-rot #rulesModal, body.force-rot #publicGamesModal, body.force-rot #tradingModal, body.force-rot #tradeOfferModal, body.force-rot #auctionModal,
+body.force-rot #demolishModal, body.force-rot #voteKickModal, body.force-rot #bankruptModal, body.force-rot #bankruptMessage, body.force-rot #winnerModal { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
