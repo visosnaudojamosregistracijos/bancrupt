@@ -1309,7 +1309,7 @@ socket.on('buyConfirmed', (data) => {
             try { fxStart3(0, md.bonus || 300); } catch (e) {}
         }
         if (typeof playCellEffect === 'function') playCellEffect(fieldId);   // 🎬 langelio efektas (jei yra)
-        if (CELL_CENTER_GIFS[fieldId]) { try { const gk = cellCenterGifKind(fieldId); if (gk) showCenterGif(gk, centerGifPlayer(data.playerId)); } catch (e) {} }   // 🎬 GIF lentos centre
+        if (CELL_CENTER_GIFS[fieldId]) { try { const gk = cellCenterGifKind(fieldId); if (gk) runCellShow(fieldId, gk, centerGifPlayer(data.playerId)); } catch (e) {} }   // 🎬 GIF lentos centre
         
         // 🆕 NUOMOS GARSAI (mokėjimas arba gavimas)
         if (result.action === 'pay_rent') {
@@ -6093,7 +6093,7 @@ function boardCenterBox(board, center) {
     const p = at(center) || { x: 0, y: 0 };
     return { x: p.x, y: p.y, w: center.offsetWidth, h: center.offsetHeight };
 }
-function showCenterGif(kind, player) {
+function showCenterGif(kind, player, ms) {
     const cfg = CENTER_GIFS[kind];
     const board = document.getElementById('board');
     const center = board && board.querySelector('.row-middle-center');
@@ -6121,7 +6121,9 @@ function showCenterGif(kind, player) {
     centerGifShowCount++;
     const src = centerGifBlobs[kind] ? `${centerGifBlobs[kind]}#${centerGifShowCount}` : `${cfg.url}?r=${centerGifShowCount}`;
     const name = player && player.name ? escapeHtml(player.name) : '';
-    ov.innerHTML = `<img class="amb-gif-bg" src="${src}" alt="" aria-hidden="true">
+    // 📱 Telefone fonas – mažytė ištempta drobė su pirmu kadru (be antro GIF ir be „blur“, kurie per sunkūs vaizdo plokštei)
+    const lite = document.body.classList.contains('cmp');
+    ov.innerHTML = `${lite ? '<canvas class="amb-gif-bg lite" width="12" height="8" aria-hidden="true"></canvas>' : `<img class="amb-gif-bg" src="${src}" alt="" aria-hidden="true">`}
         <div class="amb-gif-frame">
             <img class="amb-gif-main" src="${src}" alt="" style="--ar:${cfg.ar || 1.6}">
             ${name ? `<div class="amb-gif-cap">${cfg.icon} <strong>${name}</strong> ${escapeHtml(tt(cfg.key, cfg.text))}</div>` : ''}
@@ -6131,11 +6133,50 @@ function showCenterGif(kind, player) {
     const im = ov.querySelector('img.amb-gif-main');
     if (im) im.addEventListener('error', () => { cfg.missing = true; ov.remove(); }, { once: true });
     if (im) im.addEventListener('load', () => { if (im.naturalWidth && im.naturalHeight) im.style.setProperty('--ar', (im.naturalWidth / im.naturalHeight).toFixed(3)); }, { once: true });
+    if (im && lite) im.addEventListener('load', () => { try { const g = ov.querySelector('canvas.amb-gif-bg').getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, 12, 8); g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(0, 0, 12, 8); } catch (e) {} }, { once: true });
     requestAnimationFrame(() => ov.classList.add('show'));
-    setTimeout(() => {
+    const close = () => {
+        if (ov.classList.contains('closing')) return;
+        ov.classList.add('closing');
         ov.classList.remove('show');
         setTimeout(() => ov.remove(), 450);
-    }, cfg.ms);
+    };
+    ov.addEventListener('click', close);
+    setTimeout(close, ms || cfg.ms);
+    return ov;
+}
+// ============================================================
+// 🎬 EILĖ ATSISTOJUS ANT LANGELIO: 1) langelio animacija → 2) nuotrauka viduryje → 3) klausimas „Pirkti / Atsisakyti“ (ar taksi)
+// Anksčiau viskas buvo rodoma vienu metu: telefone mirguliuodavo, o nuotrauka uždengdavo klausimą.
+// Paspaudus nuotrauką ji iškart užsidaro.
+// ============================================================
+const CELL_SHOW_FX_MAX_MS = 4000;    // ilgiausiai rodoma langelio animacija
+const CELL_SHOW_PHOTO_MS = 2800;     // nuotrauka (4 GIF kadrai po 0,7 s)
+let cellShowRun = 0;                 // vis naujas numeris – senesnė eilė nutraukiama
+function cellShowActive() { return document.body.classList.contains('cell-show'); }
+function endCellShow() { cellShowRun++; document.body.classList.remove('cell-show'); }
+function afterCellShow(cb) { if (!cellShowActive()) cb(); else setTimeout(() => afterCellShow(cb), 120); }
+async function runCellShow(fieldId, kind, player) {
+    const run = ++cellShowRun;
+    const alive = () => run === cellShowRun;
+    const board = document.getElementById('board');
+    if (!board) return;
+    board.querySelectorAll('.amb-gif-overlay').forEach(el => el.remove());
+    document.body.classList.add('cell-show');
+    const loading = loadCenterGif(kind);          // kol vyksta animacija, nuotrauka spėja atsisiųsti
+    try {
+        const layers = [...board.querySelectorAll('.fx-layer')].filter(l => l.dataset.f === String(fieldId));
+        const t0 = Date.now();
+        while (alive() && layers.some(l => l.isConnected) && Date.now() - t0 < CELL_SHOW_FX_MAX_MS) await new Promise(r => setTimeout(r, 100));
+        layers.forEach(l => { if (l.isConnected) { l.style.transition = 'opacity .3s'; l.style.opacity = '0'; setTimeout(() => { l.style.display = 'none'; }, 320); } });
+        await Promise.race([loading, new Promise(r => setTimeout(r, 1200))]);
+        if (!alive()) return;
+        const ov = showCenterGif(kind, player, CELL_SHOW_PHOTO_MS);
+        const t1 = Date.now();
+        while (alive() && ov && ov.isConnected && !ov.classList.contains('closing') && Date.now() - t1 < CELL_SHOW_PHOTO_MS + 600) await new Promise(r => setTimeout(r, 60));
+    } finally {
+        if (alive()) document.body.classList.remove('cell-show');
+    }
 }
 function showAmbulanceGif(player) { showCenterGif('greitoji', player); }
 function centerGifPlayer(pid) {
@@ -6302,7 +6343,8 @@ const FX2 = {
 
 // Canvas sluoksnis aplink langelį: (0,0) – langelio centras. R – spindulys pikseliais.
 function fx2Canvas(c, R, z) {
-    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    // 📱 Telefone drobė smulkesnė: didelės drobės kartu su GIF perpildydavo vaizdo plokštę ir dingdavo lentos gabalai
+    const dpr = document.body.classList.contains('cmp') ? 1 : Math.min(2, window.devicePixelRatio || 1);
     const cv = document.createElement('canvas');
     cv.className = 'fx2-canvas';
     cv.width = Math.round(2 * R * dpr);
@@ -9045,7 +9087,7 @@ function showBuyChoice(data) {
     // 🔔 Langeliai su savo garsų rinkiniu – atskiras pasiūlymo garsas (truputį vėliau, kad nesutaptų su atsistojimo garsu)
     if (CELL_SOUNDS[data.fieldId] && choice && choice.style.display !== 'flex') {
         const snd = CELL_SOUNDS[data.fieldId].offer;
-        setTimeout(() => { if (choice.style.display === 'flex') playSoundForPlayer(snd, data.playerId); }, 900);
+        setTimeout(() => afterCellShow(() => { if (choice.style.display === 'flex') playSoundForPlayer(snd, data.playerId); }), 900);
     }
     document.getElementById('choiceFieldName').textContent = trCellName(data.fieldName) || t('game.buyTitle');
     document.getElementById('choiceFieldCost').textContent = '€' + (data.fieldCost || 0);
@@ -13612,7 +13654,7 @@ function updateInstallUi() {
     if (b) b.style.display = appInstallable() ? '' : 'none';
 }
 window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); installPromptEvent = e; updateInstallUi(); });
-window.addEventListener('appinstalled', () => { installPromptEvent = null; const b = document.getElementById('landingInstallBtn'); if (b) b.style.display = 'none'; closeInstallHelp(); });
+window.addEventListener('appinstalled', () => { installPromptEvent = null; answerInstallAsk(); const b = document.getElementById('landingInstallBtn'); if (b) b.style.display = 'none'; closeInstallHelp(); });
 async function installApp() {
     if (typeof playClickSound === 'function') playClickSound();
     if (installPromptEvent) {
@@ -13647,3 +13689,62 @@ function openInstallHelp() {
 }
 function closeInstallHelp() { const m = document.getElementById('installHelp'); if (m) m.style.display = 'none'; }
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', updateInstallUi); else updateInstallUi();
+
+// ============================================================
+// 📲 KLAUSIMAS UŽĖJUS TELEFONU: „Įsidėti žaidimą į telefoną?“
+// Maža juostelė apačioje, tik pradiniame puslapyje ir meniu – ne žaidžiant ir ne jungiantis prie draugo stalo.
+// Atsakius („Įsidėti“ arba „Ne, ačiū“) daugiau neklausiam. Nieko nepaspaudus – dar kartą kitą dieną, iš viso ne daugiau kaip 3 kartus.
+// ============================================================
+const INSTALL_ASK_KEY = 'bancrupt_installAsk';
+const INSTALL_ASK_MAX = 3;
+const INSTALL_ASK_DELAY_MS = 2500;   // pirma žmogus pamato patį žaidimą
+let installAskReady = false;
+let installAskCounted = false;       // šis apsilankymas jau įskaičiuotas
+let installAskDone = false;          // atsakyta (veikia ir tada, kai naršyklė neleidžia nieko įsiminti)
+
+function installAskState() {
+    let v = '';
+    try { v = localStorage.getItem(INSTALL_ASK_KEY) || ''; } catch (e) {}
+    const m = /^(\d+)\|(.+)$/.exec(v);
+    return { done: v === 'done', times: m ? Number(m[1]) : 0, day: m ? m[2] : '' };
+}
+function installAskAllowed() {
+    if (!installAskReady || installAskDone || IS_APP) return false;
+    const pf = appPlatform();
+    if (pf.inApp || !(pf.ios || /Android/i.test(navigator.userAgent || ''))) return false;   // ne kompiuteryje ir ne „Messenger“ / „Facebook“ viduje
+    const visible = ['page-landing', 'page-menu'].some(id => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; });
+    if (!visible) return false;
+    if (installAskCounted) return true;
+    const st = installAskState();
+    return !st.done && st.times < INSTALL_ASK_MAX && st.day !== new Date().toDateString();
+}
+function updateInstallAsk() {
+    let bar = document.getElementById('installAsk');
+    const show = installAskAllowed();
+    document.body.classList.toggle('install-ask', show);
+    if (!show) { if (bar) bar.remove(); return; }
+    if (!installAskCounted) {
+        installAskCounted = true;
+        try { localStorage.setItem(INSTALL_ASK_KEY, (installAskState().times + 1) + '|' + new Date().toDateString()); } catch (e) {}
+    }
+    if (bar) return;
+    bar = document.createElement('div');
+    bar.id = 'installAsk';
+    bar.setAttribute('role', 'dialog');
+    bar.setAttribute('aria-labelledby', 'installAskTitle');
+    bar.innerHTML = '<img src="images/app/ikona-192.png" alt="" width="46" height="46">' +
+        '<div class="ia-txt"><b id="installAskTitle" data-i18n="app.askTitle"></b><span data-i18n="app.askText"></span></div>' +
+        '<div class="ia-btns"><button type="button" class="ia-yes" data-i18n="app.askYes"></button><button type="button" class="ia-no" data-i18n="app.askNo"></button></div>';
+    [['app.askTitle', 'Įsidėti žaidimą į telefoną?'], ['app.askText', 'Atsidarys iš ikonos, per visą ekraną.'], ['app.askYes', '📲 Įsidėti'], ['app.askNo', 'Ne, ačiū']]
+        .forEach(([k, d]) => { bar.querySelector('[data-i18n="' + k + '"]').textContent = tt(k, d); });
+    bar.querySelector('.ia-yes').onclick = () => { answerInstallAsk(); installApp(); };
+    bar.querySelector('.ia-no').onclick = () => { if (typeof playClickSound === 'function') playClickSound(); answerInstallAsk(); };
+    document.body.appendChild(bar);
+}
+function answerInstallAsk() {
+    installAskDone = true;
+    try { localStorage.setItem(INSTALL_ASK_KEY, 'done'); } catch (e) {}
+    updateInstallAsk();
+}
+if (IS_APP) { try { localStorage.setItem(INSTALL_ASK_KEY, 'done'); } catch (e) {} }   // jau įdiegta – naršyklėje irgi nebeklausiam
+setTimeout(() => { installAskReady = true; updateInstallAsk(); }, INSTALL_ASK_DELAY_MS);

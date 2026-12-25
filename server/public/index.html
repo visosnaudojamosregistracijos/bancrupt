@@ -1280,6 +1280,8 @@
                 }
                 // 📱 Vaizdas verčiamas gulsčiai tik žaidime – pakeitus puslapį perskaičiuojam
                 if (typeof applyCompactLayout === 'function') setTimeout(applyCompactLayout, 0);
+                // 📲 Klausimas „Įsidėti žaidimą į telefoną?“ – tik pradiniame puslapyje ir meniu
+                if (typeof updateInstallAsk === 'function') setTimeout(updateInstallAsk, 0);
             }
         }
         

@@ -8061,3 +8061,58 @@ body.cmp #rulesModal .rules-content, body.cmp #publicGamesModal .public-games-co
 body.cmp #rulesModal .rules-close { bottom: -22px; margin-bottom: -10px; }
 body.force-rot #settingsModal, body.force-rot #rulesModal, body.force-rot #publicGamesModal, body.force-rot #tradingModal, body.force-rot #tradeOfferModal, body.force-rot #auctionModal,
 body.force-rot #demolishModal, body.force-rot #voteKickModal, body.force-rot #bankruptModal, body.force-rot #bankruptMessage, body.force-rot #winnerModal { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+
+/* ============================================================
+   📲 KLAUSIMAS TELEFONE „Įsidėti žaidimą į telefoną?“ – maža juostelė apačioje (po langais, ne per visą ekraną)
+   ============================================================ */
+#installAsk {
+    position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); z-index: 950;
+    display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 12px;
+    max-width: 460px; margin: 0 auto; padding: 14px; box-sizing: border-box; text-align: left;
+    border: 2px solid #ffd700; border-radius: 16px; background: linear-gradient(145deg, #1d4d30, #0e2c1b); color: #fff;
+    box-shadow: 0 10px 34px rgba(0,0,0,.6); animation: installAskIn .35s ease-out;
+}
+#installAsk img { display: block; width: 46px; height: 46px; border-radius: 11px; }
+#installAsk .ia-txt b { display: block; font-size: 16px; line-height: 1.2; color: #ffd700; }
+#installAsk .ia-txt span { display: block; margin-top: 3px; font-size: 13px; line-height: 1.3; color: #e8f3ea; }
+#installAsk .ia-btns { grid-column: 1 / -1; display: grid; grid-template-columns: 1.3fr 1fr; gap: 10px; }
+#installAsk .ia-btns button { min-height: 46px; margin: 0; padding: 0 10px; border-radius: 12px; font-family: inherit; font-size: 16px; font-weight: 800; line-height: 1.1; cursor: pointer; }
+#installAsk .ia-yes { border: 0 !important; background: linear-gradient(145deg, #ffd700, #e0b400) !important; color: #1a2e1a !important; }
+#installAsk .ia-no { border: 1.5px solid rgba(255,255,255,.45) !important; background: transparent !important; color: #fff !important; }
+@keyframes installAskIn { from { transform: translateY(120%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #installAsk { animation: none; } }
+/* kol klausiam – toks pat mygtukas puslapyje nereikalingas, o puslapio apačia lieka pasiekiama */
+body.install-ask #landingInstallBtn { display: none !important; }
+body.install-ask #page-landing, body.install-ask #page-menu { padding-bottom: 170px; }
+@media (orientation: landscape) and (max-height: 480px) {
+    #installAsk { grid-template-columns: auto minmax(0, 1fr) auto; max-width: 660px; padding: 9px 12px; }
+    #installAsk .ia-btns { grid-column: auto; grid-template-columns: auto auto; gap: 8px; }
+    #installAsk .ia-btns button { min-height: 42px; padding: 0 16px; font-size: 15px; }
+    body.install-ask #page-landing, body.install-ask #page-menu { padding-bottom: 92px; }
+}
+body.dark-mode #installAsk { background: linear-gradient(145deg, #2a2a2a, #161616); }
+body.theme-neon #installAsk { background: linear-gradient(145deg, #0d0d1a, #06060f); border-color: #ff00ff; box-shadow: 0 0 26px rgba(255,0,255,.45); }
+
+/* 🎬 Eilė: animacija → nuotrauka → klausimas. Kol eilė nesibaigė, klausimas dar nerodomas */
+body.cell-show #buyChoice, body.cell-show #taxiPanel { visibility: hidden !important; }
+.amb-gif-overlay.show { pointer-events: auto; cursor: pointer; }
+
+/* ============================================================
+   📱 TELEFONUI – LENGVESNIS VAIZDAS
+   Kiekvienas langelis buvo atskiras vaizdo sluoksnis (iš viso ~170), o viduriai – su „blur“.
+   Rodant GIF telefono vaizdo plokštė nespėdavo: dingdavo langeliai ir nuotraukos gabalai, viskas mirguliuodavo.
+   ============================================================ */
+body.cmp #board, body.cmp #board .cell, body.cmp #board .cell .players-on-cell .player-dot { will-change: auto; }
+body.cmp .center-cell, body.cmp #buyChoice, body.cmp #buyCard, body.cmp #cellActionInfo { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+body.cmp:not(.board-3d):not(.board-3dp) #board { transform: none; transform-style: flat; }
+body.cmp:not(.board-3d):not(.board-3dp) #board .board-row,
+body.cmp:not(.board-3d):not(.board-3dp) #board .row-middle-left,
+body.cmp:not(.board-3d):not(.board-3dp) #board .row-middle-right,
+body.cmp:not(.board-3d):not(.board-3dp) #board .row-middle-center,
+body.cmp:not(.board-3d):not(.board-3dp) #board .cell { transform: none; transform-style: flat; isolation: isolate; }
+body.cmp:not(.board-3d):not(.board-3dp) #board .cell .players-on-cell .player-dot { transform: none; }
+body.cmp:not(.board-3d):not(.board-3dp) .amb-gif-overlay { transform: none; }
+body.cmp .amb-gif-overlay .amb-gif-bg.lite { inset: 0; width: 100%; height: 100%; filter: none; transform: none; }
+/* taksi: švyti rėmelis, o ne 50 atskirų animacijų */
+body.cmp.taxi-pick #board .cell.taxi-target { animation: none; box-shadow: inset 0 0 10px rgba(255,215,0,.7); }
+body.cmp.taxi-pick #board .cell.taxi-forbidden { filter: none; opacity: .5; }
