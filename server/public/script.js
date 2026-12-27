@@ -306,7 +306,7 @@ function initSocket() {
     socket.on('gameState', (state) => {
     // console.log('📊 Gauta žaidimo būsena');
     gameState = state;
-    if (state && state.gameStarted && !centerGifsStarted) setTimeout(preloadCenterGifs, 1500);   // 🎬 GIF – tik kai tikrai žaidžiama
+    if (state && state.gameStarted && !centerGifsStarted && gifsEnabled()) setTimeout(preloadCenterGifs, 1500);   // 🎬 GIF – tik kai tikrai žaidžiama
     updateUI(state);
     handleTurnPopup(state);
         // 💀 Bankroto langas lieka atidarytas, kol žaidėjas pats paspaudžia „Taip“ arba „Ne“.
@@ -4456,6 +4456,7 @@ function applyCompactLayout() {
     const compact = isCompactScreen();
     const wasCompact = body.classList.contains('cmp');
     body.classList.toggle('cmp', compact);
+    body.classList.toggle('lite', compact || isHandheld());   // lengvesnis vaizdas – ir gulsčioje planšetėje
     const toggleBtn = document.getElementById('leftPanelToggle');
     if (compact && !wasCompact && toggleBtn) {
         body.classList.remove('lp-open');
@@ -6056,6 +6057,23 @@ function cellCenterGifKind(fieldId) {
     }
     return null;
 }
+// 📱 Telefonas ar planšetė (ne kompiuteris su liečiamu ekranu)
+function isHandheld() {
+    const ua = navigator.userAgent || '';
+    if (/Android|iPhone|iPad|iPod/i.test(ua) || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return true;
+    try { return window.matchMedia('(hover: none) and (pointer: coarse)').matches; } catch (e) { return false; }
+}
+// 🖼️ Nuotraukos (GIF): kompiuteryje rodomos, telefone ir planšetėje – tik langelio animacija (lengviau ir greičiau). Keičiama nustatymuose.
+let gifPref = '';
+try { gifPref = localStorage.getItem('bancrupt_gifs') || ''; } catch (e) {}
+function gifsEnabled() { return gifPref ? gifPref === 'on' : !isHandheld(); }
+function stSetGifs(v) {
+    gifPref = v === 'on' ? 'on' : 'off';
+    try { localStorage.setItem('bancrupt_gifs', gifPref); } catch (e) {}
+    if (gifPref === 'on') { if (typeof gameState !== 'undefined' && gameState && gameState.gameStarted) preloadCenterGifs(); }
+    else document.querySelectorAll('.amb-gif-overlay').forEach(el => el.remove());
+    renderSettingsModal();
+}
 const centerGifBlobs = {};
 let centerGifShowCount = 0;
 let centerGifLast = { kind: '', at: 0 };
@@ -6063,17 +6081,18 @@ let centerGifLast = { kind: '', at: 0 };
 // Taupant duomenis ar esant lėtam ryšiui – tik tada, kai prireikia.
 let centerGifsStarted = false;
 async function preloadCenterGifs() {
-    if (centerGifsStarted || !window.fetch) return;
+    if (centerGifsStarted || !window.fetch || !gifsEnabled()) return;
     centerGifsStarted = true;
     const net = navigator.connection || {};
     if (net.saveData || /(^|-)2g/.test(net.effectiveType || '')) return;
     for (const kind of Object.keys(CENTER_GIFS)) {
+        if (!gifsEnabled()) { centerGifsStarted = false; return; }   // išjungta nustatymuose – toliau nesiunčiam
         await loadCenterGif(kind);
         await new Promise(r => setTimeout(r, 150));
     }
 }
 async function loadCenterGif(kind) {
-    if (centerGifBlobs[kind] || !CENTER_GIFS[kind]) return;
+    if (centerGifBlobs[kind] || !CENTER_GIFS[kind] || !gifsEnabled()) return;
     try {
         const r = await fetch(CENTER_GIFS[kind].url);
         if (!r.ok) { CENTER_GIFS[kind].missing = true; return; }   // failo nėra – šio GIF nerodom
@@ -6097,7 +6116,7 @@ function showCenterGif(kind, player, ms) {
     const cfg = CENTER_GIFS[kind];
     const board = document.getElementById('board');
     const center = board && board.querySelector('.row-middle-center');
-    if (!cfg || !center || cfg.missing) return;
+    if (!cfg || !center || cfg.missing || !gifsEnabled()) return;
     // Tas pats GIF tam pačiam įvykiui nerodomas du kartus iš eilės
     if (centerGifLast.kind === kind && Date.now() - centerGifLast.at < 2500) return;
     centerGifLast = { kind, at: Date.now() };
@@ -6122,7 +6141,7 @@ function showCenterGif(kind, player, ms) {
     const src = centerGifBlobs[kind] ? `${centerGifBlobs[kind]}#${centerGifShowCount}` : `${cfg.url}?r=${centerGifShowCount}`;
     const name = player && player.name ? escapeHtml(player.name) : '';
     // 📱 Telefone fonas – mažytė ištempta drobė su pirmu kadru (be antro GIF ir be „blur“, kurie per sunkūs vaizdo plokštei)
-    const lite = document.body.classList.contains('cmp');
+    const lite = document.body.classList.contains('lite');
     ov.innerHTML = `${lite ? '<canvas class="amb-gif-bg lite" width="12" height="8" aria-hidden="true"></canvas>' : `<img class="amb-gif-bg" src="${src}" alt="" aria-hidden="true">`}
         <div class="amb-gif-frame">
             <img class="amb-gif-main" src="${src}" alt="" style="--ar:${cfg.ar || 1.6}">
@@ -6344,7 +6363,7 @@ const FX2 = {
 // Canvas sluoksnis aplink langelį: (0,0) – langelio centras. R – spindulys pikseliais.
 function fx2Canvas(c, R, z) {
     // 📱 Telefone drobė smulkesnė: didelės drobės kartu su GIF perpildydavo vaizdo plokštę ir dingdavo lentos gabalai
-    const dpr = document.body.classList.contains('cmp') ? 1 : Math.min(2, window.devicePixelRatio || 1);
+    const dpr = document.body.classList.contains('lite') ? 1 : Math.min(2, window.devicePixelRatio || 1);
     const cv = document.createElement('canvas');
     cv.className = 'fx2-canvas';
     cv.width = Math.round(2 * R * dpr);
@@ -13489,6 +13508,9 @@ function renderSettingsModal() {
     h += stRow(tt('camera.label', 'Kamera'),
         stSeg([['all', '🎥 ' + tt('camera.shortAll', 'Visi')], ['mine', '👤 ' + tt('camera.shortMine', 'Mano')], ['off', '🚫 ' + tt('camera.shortOff', 'Išj.')]], getCameraMode(), 'stSetCamera'),
         tt('settings.cameraHint', 'Ar lenta seka figūrėles'));
+    h += stRow(tt('settings.gifs', 'Nuotraukos (GIF)'),
+        stSeg([['on', tt('settings.on', 'Įjungta')], ['off', tt('settings.off', 'Išjungta')]], gifsEnabled() ? 'on' : 'off', 'stSetGifs'),
+        tt('settings.gifsHint', 'Atsistojus ant langelio'));
     if (typeof isPhoneScreen === 'function' && isPhoneScreen()) {
         const on = forceLandPref();
         h += stRow(tt('settings.rotate', 'Telefono padėtis'),

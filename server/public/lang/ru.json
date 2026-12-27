@@ -139,6 +139,8 @@
     "settings.theme": "Тема",
     "settings.board": "Вид доски",
     "settings.cameraHint": "Следит ли доска за фишками",
+    "settings.gifs": "Картинки (GIF)",
+    "settings.gifsHint": "Когда встаёшь на клетку",
     "settings.rotate": "Положение телефона",
     "settings.other": "🌐 Язык и прочее",
     "settings.lang": "Язык",

@@ -132,6 +132,8 @@
     "settings.theme": "Tema",
     "settings.board": "Vista del tablero",
     "settings.cameraHint": "Si el tablero sigue las fichas",
+    "settings.gifs": "Imágenes (GIF)",
+    "settings.gifsHint": "Al caer en una casilla",
     "settings.rotate": "Orientación del teléfono",
     "settings.other": "🌐 Idioma y más",
     "settings.lang": "Idioma",

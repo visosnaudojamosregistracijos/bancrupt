@@ -132,6 +132,8 @@
     "settings.theme": "Thème",
     "settings.board": "Vue du plateau",
     "settings.cameraHint": "Si le plateau suit les pions",
+    "settings.gifs": "Images (GIF)",
+    "settings.gifsHint": "Quand on arrive sur une case",
     "settings.rotate": "Orientation du téléphone",
     "settings.other": "🌐 Langue et plus",
     "settings.lang": "Langue",

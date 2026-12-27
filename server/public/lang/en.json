@@ -139,6 +139,8 @@
     "settings.theme": "Theme",
     "settings.board": "Board view",
     "settings.cameraHint": "Whether the board follows pieces",
+    "settings.gifs": "Photos (GIF)",
+    "settings.gifsHint": "When you land on a space",
     "settings.rotate": "Phone orientation",
     "settings.other": "🌐 Language and more",
     "settings.lang": "Language",

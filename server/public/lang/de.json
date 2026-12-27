@@ -132,6 +132,8 @@
     "settings.theme": "Thema",
     "settings.board": "Brettansicht",
     "settings.cameraHint": "Ob das Brett den Figuren folgt",
+    "settings.gifs": "Bilder (GIF)",
+    "settings.gifsHint": "Beim Landen auf einem Feld",
     "settings.rotate": "Telefonausrichtung",
     "settings.other": "🌐 Sprache und mehr",
     "settings.lang": "Sprache",
