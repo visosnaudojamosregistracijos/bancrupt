@@ -83,10 +83,28 @@ function stalasUpdate(state) {
     }
     const c1 = document.getElementById('center-1');
     if (c1) c1.dataset.stTitle = tt('stalas.myProps', 'Tavo sklypai');
-    const box = document.querySelector('#center-1 > .mini-cards-container');
-    if (box) {
-        const cards = box.querySelectorAll('.mini-card');
-        box.style.setProperty('--n', cards.length || 1);
-        cards.forEach((c, i) => c.style.setProperty('--r', cards.length > 1 ? ((i / (cards.length - 1) - 0.5) * Math.min(16, cards.length * 4)).toFixed(1) + 'deg' : '0deg'));
-    }
+    stalasCards();
 }
+
+// 🃏 Mano sklypai: iki 5 kortelių – viena eilė, daugiau – eilės kyla į viršų (apatinė pilna, viršutinė gali būti trumpesnė)
+function stalasCards() {
+    const box = document.querySelector('#center-1 > .mini-cards-container');
+    if (!box) return;
+    const cards = [...box.querySelectorAll('.mini-card')], n = cards.length;
+    const portrait = document.body.classList.contains('cmp-portrait');
+    const perRow = portrait ? 7 : 5, maxRows = portrait ? 2 : 4;
+    const cols = Math.min(Math.max(n, 1), Math.max(perRow, Math.ceil(n / maxRows)));
+    const rows = Math.max(1, Math.ceil(n / cols));
+    const first = n - (rows - 1) * cols;             // kiek kortelių viršutinėje eilėje
+    box.style.setProperty('--k', Math.max(1, cols - 1));
+    box.style.setProperty('--rows', rows);
+    document.body.classList.toggle('st-rows2', rows > 1);
+    cards.forEach((c, i) => {
+        const r = i < first ? 0 : 1 + Math.floor((i - first) / cols);
+        const col = i < first ? i : (i - first) % cols;
+        c.style.setProperty('--c', col);
+        c.style.setProperty('--b', rows - 1 - r);
+        c.style.setProperty('--r', cols > 1 ? ((col / (cols - 1) - 0.5) * Math.min(14, cols * 4)).toFixed(1) + 'deg' : '0deg');
+    });
+}
+window.addEventListener('resize', () => { if (stalasOn()) setTimeout(stalasCards, 80); });

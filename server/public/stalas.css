@@ -93,10 +93,9 @@ body.stalas #board #myInfo { flex: none; min-height: 0; overflow: visible; align
 body.stalas #board #myInfo > .player-money, body.stalas #board #myInfo > .player-money + div, body.stalas #board #myInfo > .player-money + div + div { display: none; }
 body.stalas #board #myInfo .myinfo-name-row > :not(.myinfo-demolish-slot) { display: none !important; }
 body.stalas #board #myInfo > div:not(.myinfo-name-row) { background: var(--st-paper); border-radius: 6px; padding: 2px 8px; }
-body.stalas #board #center-1 > .mini-cards-container { --cw: min(8.2cqw, 16cqh, 96px); flex: none; display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 0; height: calc(var(--cw) * 1.5); margin: 0; padding: 0; overflow: visible; color: var(--st-paper); font-size: clamp(13px, 2.8cqh, 17px); }
+body.stalas #board #center-1 > .mini-cards-container { --cw: min(8.2cqw, 16cqh, 96px); --up: calc(var(--cw) * .6); position: relative; flex: none; display: block; height: calc(var(--cw) * 1.42 + (var(--rows, 1) - 1) * var(--up)); margin: 0; padding: 0; overflow: visible; color: var(--st-paper); font-size: clamp(13px, 2.8cqh, 17px); }
 body.stalas #board #center-1 .mini-cards-container .mini-cards-container { display: contents; }
-body.stalas #board #center-1 .mini-card { flex: 0 0 var(--cw); width: var(--cw); height: calc(var(--cw) * 1.36); border: 0; border-radius: 5px; background: #f8f0de; box-shadow: 0 4px 9px rgba(0,0,0,.4); transform: rotate(var(--r, 0deg)); }
-body.stalas #board #center-1 .mini-card + .mini-card { margin-left: min(calc(var(--cw) * -.28), calc((100% - var(--n) * var(--cw)) / (var(--n) - 1))); }
+body.stalas #board #center-1 .mini-card { position: absolute; left: calc(var(--c, 0) * min(var(--cw) * .74, (100% - var(--cw)) / var(--k, 1))); bottom: calc(var(--b, 0) * var(--up)); width: var(--cw); height: calc(var(--cw) * 1.36); border: 0; border-radius: 5px; background: #f8f0de; box-shadow: 0 4px 9px rgba(0,0,0,.4); transform: rotate(var(--r, 0deg)); }
 body.stalas #board #center-1 .mini-card:hover { transform: translateY(-8px) scale(1.12); z-index: 10; }
 body.stalas #board #center-1 .mini-card-color { height: 26%; border: 0; box-shadow: none; }
 body.stalas #board #center-1 .mini-card-body { background: none; text-align: left; padding: 6% 4% 6% 8%; }
@@ -133,6 +132,9 @@ body.stalas.cmp-landscape #board #center-2:has(#jailBtn:not([style*="none"]))::b
 body.stalas.cmp-landscape #board #turnIndicator { font-size: calc(11.5px / var(--c-zoom, 1)) !important; padding: calc(6px / var(--c-zoom, 1)) calc(9px / var(--c-zoom, 1)) !important; }
 body.stalas.cmp-landscape #board #turnIndicatorName { font-size: calc(17px / var(--c-zoom, 1)) !important; }
 body.stalas.cmp-landscape #board #center-1::before, body.stalas.cmp-landscape #board #center-1 > .mini-cards-container { font-size: calc(12.5px / var(--c-zoom, 1)); }
+body.stalas.cmp-landscape #board #center-1 > .mini-cards-container { --up: calc(var(--cw) * .5); }
+body.stalas.cmp-landscape #board #center-1 .mini-card-color { height: 17%; min-height: 0; font-size: 11px !important; }
+body.stalas.cmp-landscape #board #center-1 .mini-card-body { padding-top: 4%; }
 body.stalas.cmp-landscape #board #cellActionInfo, body.stalas.cmp-landscape #board #buyCard { top: 16cqh !important; width: 43cqw; }
 
 body.stalas.cmp-landscape #board #buyChoice { top: 13cqh !important; }
@@ -157,6 +159,7 @@ body.stalas.cmp-portrait #board #cellActionInfo, body.stalas.cmp-portrait #board
 body.stalas.cmp-portrait #board #buyChoice { top: 36cqh !important; max-width: 90cqw; }
 body.stalas.cmp-portrait #board #center-1 > .mini-cards-container { --cw: min(18cqw, 9cqh); }
 body.stalas.cmp-portrait #board #center-1::before { font-size: 19px; }
+body.stalas.cmp-portrait.st-rows2 #board .row-middle-center { grid-template-rows: 25% minmax(0, 1fr) 27% auto !important; }
 body.stalas.cmp-portrait #board #center-3, body.stalas.cmp-portrait #board #center-6 { left: 3cqw; right: 3cqw; top: 1.6cqh; bottom: 11cqh; width: auto; height: auto; }
 
 /* ============================================================
@@ -164,13 +167,13 @@ body.stalas.cmp-portrait #board #center-3, body.stalas.cmp-portrait #board #cent
    Dydis – procentais nuo sienelės, todėl vienodi bet kokio dydžio kauliuke.
    ============================================================ */
 .dice.d3 .d3-face .dice-dots-container { position: absolute; inset: 0; display: block; width: auto; height: auto; max-width: none; margin: 0; padding: 0; }
-.dice.d3 .d3-face .dice-dot { position: absolute; width: 20% !important; height: 20% !important; min-width: 0; min-height: 0; max-width: none; margin: -10% 0 0 -10% !important; transform: none; }
-.dice.d3 .d3-face :is(.dot-tl, .dot-tc, .dot-tr) { top: 23%; }
+.dice.d3 .d3-face .dice-dot { position: absolute; width: 24% !important; height: 24% !important; min-width: 0; min-height: 0; max-width: none; margin: -12% 0 0 -12% !important; transform: none; }
+.dice.d3 .d3-face :is(.dot-tl, .dot-tc, .dot-tr) { top: 21%; }
 .dice.d3 .d3-face :is(.dot-cl, .dot-cc, .dot-cr) { top: 50%; }
-.dice.d3 .d3-face :is(.dot-bl, .dot-bc, .dot-br) { top: 77%; }
-.dice.d3 .d3-face :is(.dot-tl, .dot-cl, .dot-bl) { left: 23%; }
+.dice.d3 .d3-face :is(.dot-bl, .dot-bc, .dot-br) { top: 79%; }
+.dice.d3 .d3-face :is(.dot-tl, .dot-cl, .dot-bl) { left: 21%; }
 .dice.d3 .d3-face :is(.dot-tc, .dot-cc, .dot-bc) { left: 50%; }
-.dice.d3 .d3-face :is(.dot-tr, .dot-cr, .dot-br) { left: 77%; }
+.dice.d3 .d3-face :is(.dot-tr, .dot-cr, .dot-br) { left: 79%; }
 
 /* Neoninėje temoje vidinė tamsi sienelė uždengdavo pusę kauliuko (dingdavo taškeliai) */
 body.theme-neon .dice.d3 .d3-in { display: none; }
