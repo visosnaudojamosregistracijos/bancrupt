@@ -11852,6 +11852,17 @@ function cell5Render(item) {
     box.style.animation = 'none';
     void box.offsetHeight;
     box.style.animation = 'choiceFadeIn 0.25s ease';
+    cell5Fit(box);
+}
+
+// Raidės didelės, bet jei ilgas tekstas netelpa į langelį – sumažinam tik tiek, kiek reikia
+function cell5Fit(box) {
+    const inner = box.querySelector('.cell-action-box');
+    if (!inner) return;
+    box.style.removeProperty('--c5k');
+    if (typeof stalasOn === 'function' && stalasOn()) return;   // naujame viduryje vietos netrūksta
+    const max = box.clientHeight - 6;
+    for (let k = 0.95; k >= 0.55 && max > 40 && inner.offsetHeight > max; k -= 0.05) box.style.setProperty('--c5k', k.toFixed(2));
 }
 
 function cell5Finish() {
