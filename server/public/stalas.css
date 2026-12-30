@@ -177,3 +177,23 @@ body.stalas.cmp-portrait #board #center-3, body.stalas.cmp-portrait #board #cent
 
 /* Neoninėje temoje vidinė tamsi sienelė uždengdavo pusę kauliuko (dingdavo taškeliai) */
 body.theme-neon .dice.d3 .d3-in { display: none; }
+
+/* ============================================================
+   🏠 KLAUSIMAS „PIRKTI / ATSISAKYTI“ – dvigubai didesnis (naujas vidurys)
+   ============================================================ */
+body.stalas #board #buyChoice { --bz: calc(1px / var(--c-zoom, 1)); top: 17cqh !important; max-width: 96cqw; }
+body.stalas:not(.cmp) #board #buyChoice { --bz: 1px; }
+body.stalas #board #buyChoice .buy-choice-box { padding: 2.6cqh 2.6cqw 3.2cqh !important; border-width: 4px; border-radius: 16px; max-width: none !important; min-width: 42cqw; box-sizing: border-box; }
+body.stalas #board #buyChoice .buy-choice-header { font-size: max(3.8cqh, 12 * var(--bz)) !important; padding-bottom: 1.2cqh; margin-bottom: 1.4cqh; }
+body.stalas #board #buyChoice .buy-choice-body p { font-size: max(5cqh, 15 * var(--bz)) !important; line-height: 1.2; margin: .5cqh 0 !important; }
+body.stalas #board #buyChoice .buy-choice-body p:first-child { font-size: max(8cqh, 22 * var(--bz)) !important; line-height: 1.1; }
+body.stalas #board #buyChoice .buy-choice-buttons { display: flex; gap: 1.4cqw; margin-top: 2.2cqh; }
+body.stalas #board #buyChoice .choice-btn { flex: 1 1 0; min-width: 17cqw !important; min-height: max(13cqh, 44 * var(--bz)) !important; padding: 0 1.4cqw !important; font: 700 max(5.2cqh, 17 * var(--bz))/1.1 var(--st-font) !important; white-space: nowrap; border-radius: 12px; }
+body.stalas.cmp-landscape #board #buyChoice { top: 12cqh !important; }
+body.stalas.cmp-portrait #board #buyChoice { top: 27cqh !important; width: 94cqw; }
+body.stalas.cmp-portrait #board #buyChoice .buy-choice-box { width: 100% !important; padding: 2cqh 4cqw 2.4cqh !important; }
+body.stalas.cmp-portrait #board #buyChoice .buy-choice-header { font-size: 5cqw !important; }
+body.stalas.cmp-portrait #board #buyChoice .buy-choice-body p { font-size: 7cqw !important; }
+body.stalas.cmp-portrait #board #buyChoice .buy-choice-body p:first-child { font-size: 11cqw !important; }
+body.stalas.cmp-portrait #board #buyChoice .buy-choice-buttons { gap: 3cqw; }
+body.stalas.cmp-portrait #board #buyChoice .choice-btn { min-width: 0 !important; min-height: 11cqh !important; padding: 0 2px !important; font-size: 5.7cqw !important; }
