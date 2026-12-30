@@ -4025,21 +4025,33 @@ function fitPlayersList() {
     const gap = h < 140 ? 2 : 3;
     // 1 stulpelis
     const rowH1 = (h - gap * (n - 1)) / n;
-    const font1 = Math.min(18, rowH1 * 0.6, w / 13);
+    // 🟢 Naujame viduryje sąrašas gali užimti visą kairę pusę – raidės iki ~1,5 karto didesnės
+    const big = typeof stalasOn === 'function' && stalasOn() && !document.body.classList.contains('cmp-portrait');
+    const maxFont = big ? 27 : 18;
+    const font1 = Math.min(maxFont, rowH1 * (big ? (rowH1 > 30 ? 0.5 : 0.62) : 0.6), w / (big ? 11 : 13));
     // 2 stulpeliai (kai žaidėjų daug, o langelis žemas – pvz. gulsčias telefonas)
     let cols = 1, rowH = rowH1, font = font1;
     if (n > 4) {
         const rows = Math.ceil(n / 2);
         const rowH2 = (h - gap * (rows - 1)) / rows;
-        const font2 = Math.min(18, rowH2 * 0.6, (w / 2 - gap) / 11);
+        const font2 = big ? 0 : Math.min(18, rowH2 * 0.6, (w / 2 - gap) / 11);
         if (font2 > font1 + 0.5) { cols = 2; rowH = rowH2; font = font2; }
     }
     font = Math.max(5, font);
     list.classList.toggle('pl-2col', cols === 2);
     list.style.setProperty('--pl-font', font.toFixed(1) + 'px');
-    list.style.setProperty('--pl-dot', Math.max(5, Math.min(18, font * 1.05)).toFixed(1) + 'px');
+    list.style.setProperty('--pl-dot', Math.max(5, Math.min(maxFont, font * 1.05)).toFixed(1) + 'px');
     list.style.setProperty('--pl-row', Math.max(1, Math.min(rowH, font * 2.6)).toFixed(1) + 'px');
     list.style.setProperty('--pl-gap', gap + 'px');
+    // Ilgas vardas ir daug pinigų: raidės mažinamos tiek, kad vardas nebūtų nukirptas
+    if (big) {
+        const names = [...list.querySelectorAll('.pname')];
+        while (font > 14 && names.some(e => e.scrollWidth > e.clientWidth + 1)) {
+            font -= 1;
+            list.style.setProperty('--pl-font', font.toFixed(1) + 'px');
+            list.style.setProperty('--pl-dot', (font * 1.05).toFixed(1) + 'px');
+        }
+    }
 }
 
 (function initPlayersListFit() {

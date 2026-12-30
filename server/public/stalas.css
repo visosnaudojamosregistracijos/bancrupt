@@ -197,3 +197,13 @@ body.stalas.cmp-portrait #board #buyChoice .buy-choice-body p { font-size: 7cqw 
 body.stalas.cmp-portrait #board #buyChoice .buy-choice-body p:first-child { font-size: 11cqw !important; }
 body.stalas.cmp-portrait #board #buyChoice .buy-choice-buttons { gap: 3cqw; }
 body.stalas.cmp-portrait #board #buyChoice .choice-btn { min-width: 0 !important; min-height: 11cqh !important; padding: 0 2px !important; font-size: 5.7cqw !important; }
+
+/* ============================================================
+   👥 ŽAIDĖJŲ SĄRAŠAS: kol pokalbiai ir žurnalas uždaryti – iki pat mygtukų, atidarius – susitraukia, langas po juo
+   ============================================================ */
+body.stalas:not(.cmp-portrait) #board #center-4 { grid-area: 1 / 1 / 3 / 2; margin-bottom: 3cqh; }
+body.stalas:not(.cmp).st-chat #board #center-4, body.stalas:not(.cmp).st-journal #board #center-4 { height: 40cqh; align-self: start; margin-bottom: 0; }
+body.stalas:not(.cmp) #board #center-3, body.stalas:not(.cmp) #board #center-6 { top: 45cqh; bottom: 14cqh; height: auto; box-sizing: border-box; }
+/* 6–8 žaidėjai: sąrašui daugiau vietos, langui mažiau */
+body.stalas:not(.cmp).st-chat #board #center-4:has(.player-item:nth-child(6)), body.stalas:not(.cmp).st-journal #board #center-4:has(.player-item:nth-child(6)) { height: 48cqh; }
+body.stalas:not(.cmp) #board .row-middle-center:has(.player-item:nth-child(6)) :is(#center-3, #center-6) { top: 52.5cqh; }
