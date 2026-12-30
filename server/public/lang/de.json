@@ -1875,7 +1875,7 @@
     "srv.pause.leaveCurrent": "Beende oder verlasse zuerst dein aktuelles Spiel.",
     "srv.pause.resumedMsg": "▶️ {player} hat das Spiel fortgesetzt!",
     "tip.lang": "Spielsprache. Andere Spieler sehen ihre eigene Sprache.",
-    "tip.music": "Hintergrundmusik ein- oder ausschalten. Darunter die Lautstärke.",
+    "tip.music": "Hintergrundmusik ein- oder ausschalten. Lautstärke unter ⚙️.",
     "tip.musicVol": "Lautstärke der Hintergrundmusik",
     "tip.sound": "Spielgeräusche ein- oder ausschalten: Würfel, Geld, Feldeffekte.",
     "tip.soundVol": "Lautstärke der Spielgeräusche",

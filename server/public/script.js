@@ -3906,6 +3906,32 @@ function toggleLeftPanel() {
     }
 }
 
+// ⏲️ Išskleista juosta pati pasislepia, kai 30 s ja niekas nesinaudoja (lentai lieka daugiau vietos).
+// Skaičiuojama tik žaidimo ekrane; kol pelė virš juostos, vyksta gidas, rieda kauliukai ar eina figūrėlė – laukiam.
+// Žaidėjo paties pasirinkimas (slėpti / rodyti) neperrašomas.
+let lpIdleSince = Date.now();
+let lpIdleMs = 30000;
+(function initLeftPanelAutoHide() {
+    const used = (e) => { if (e.target && e.target.closest && e.target.closest('#leftPanel, #leftPanelToggle, #ctrlMenuBtn')) lpIdleSince = Date.now(); };
+    ['pointerdown', 'pointermove', 'wheel', 'keydown', 'focusin', 'touchmove'].forEach(t => document.addEventListener(t, used, { passive: true, capture: true }));
+    setInterval(() => {
+        const panel = document.getElementById('leftPanel');
+        if (!panel) return;
+        const cmp = document.body.classList.contains('cmp');
+        const open = cmp ? document.body.classList.contains('lp-open') : !panel.classList.contains('hidden');
+        let hover = false;
+        try { hover = panel.matches(':hover') && window.matchMedia('(hover: hover)').matches; } catch (e) {}
+        if (!open || !isGameScreenVisible() || hover || tourUi.active) { lpIdleSince = Date.now(); return; }
+        if (Date.now() - lpIdleSince < lpIdleMs) return;
+        const g = typeof gameState !== 'undefined' ? gameState : null;
+        if ((g && g.isRolling) || (window.animatingPlayers && window.animatingPlayers.length) || document.body.classList.contains('cell-show')) return;   // pasislėps iškart po to
+        const btn = document.getElementById('leftPanelToggle');
+        if (cmp) document.body.classList.remove('lp-open'); else panel.classList.add('hidden');
+        if (btn) { btn.innerHTML = '▶'; btn.title = tf('cli.parodyti_panele'); }
+        setTimeout(() => window.dispatchEvent(new Event('resize')), 60);   // lenta užima atsilaisvinusią vietą
+    }, 1000);
+})();
+
 // 🆕 Įkelti būseną paleidus
 function loadLeftPanelState() {
     const panel = document.getElementById('leftPanel');
@@ -13497,7 +13523,32 @@ function stRow(label, control, hint) {
 function stSlider(id, val, fn) {
     return `<div class="st-slider"><input type="range" min="0" max="100" value="${val}" oninput="${fn}(this.value)"><span id="${id}">${val}</span></div>`;
 }
+// 🎵🔊 Greiti jungikliai kairėje – tie patys, kaip nustatymuose
+function updateQuickSound() {
+    const set = (id, on, name) => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        b.classList.toggle('off', !on);
+        b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        b.setAttribute('aria-label', name + ': ' + (on ? tt('settings.on', 'Įjungta') : tt('settings.off', 'Išjungta')));
+    };
+    set('quickMusicBtn', !!(typeof audioManager !== 'undefined' && audioManager.isMusicEnabled), tt('settings.music', '🎵 Muzika'));
+    set('quickSoundBtn', soundMode !== 'off', tt('settings.sfx', '🔔 Žaidimo garsai'));
+}
+function quickToggleMusic() { toggleMusicSimple(); updateQuickSound(); }
+function quickToggleSound() { toggleSoundSimple(); updateQuickSound(); }
+(function initQuickSound() {
+    const start = () => {
+        // Bet kur pakeitus muziką ar garsus (nustatymuose, garsumu iki 0) pasikeičia būsenos taškeliai – pagal juos atsinaujina ir mygtukai
+        const mo = new MutationObserver(updateQuickSound);
+        ['musicStatusDot', 'soundStatusDot'].forEach(id => { const d = document.getElementById(id); if (d) mo.observe(d, { attributes: true, attributeFilter: ['style'] }); });
+        updateQuickSound();
+        setTimeout(updateQuickSound, 1200);
+    };
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
+})();
 function renderSettingsModal() {
+    updateQuickSound();
     const box = document.getElementById('settingsBody');
     if (!box) return;
     let theme = 'light';
@@ -13599,6 +13650,7 @@ function stSfxVol(v) {
     const s = document.getElementById('soundVolumeSlider'); if (s) s.value = v;
     const l = document.getElementById('stSfxVal'); if (l) l.textContent = v;
     // Garsumas 0 išjungia garsus – parodom tai mygtukuose (be slankiklio perpiešimo)
+    updateQuickSound();
     document.querySelectorAll('#settingsBody .st-seg button[onclick^="stSetSoundMode"]').forEach(b =>
         b.classList.toggle('on', b.getAttribute('onclick') === `stSetSoundMode('${soundMode}')`));
 }

@@ -1875,7 +1875,7 @@
     "srv.pause.leaveCurrent": "Primero termina o abandona tu partida actual.",
     "srv.pause.resumedMsg": "▶️ ¡{player} ha continuado la partida!",
     "tip.lang": "Idioma del juego. Los demás jugadores ven el idioma que eligieron.",
-    "tip.music": "Activar o desactivar la música de fondo. Debajo, el volumen.",
+    "tip.music": "Activar o desactivar la música de fondo. El volumen está en ⚙️.",
     "tip.musicVol": "Volumen de la música de fondo",
     "tip.sound": "Activar o desactivar los sonidos del juego: dados, dinero, efectos de casillas.",
     "tip.soundVol": "Volumen de los sonidos del juego",

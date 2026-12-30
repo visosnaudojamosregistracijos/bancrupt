@@ -394,6 +394,11 @@
     🗳️ Balsuoti
 </button>
 <button type="button" id="helpTourBtn" class="left-btn lp-help" onclick="startTour(true)" data-tip="tip.help"><span data-i18n="game.leftPanel.help">❓ Gidas</span></button>
+<!-- 🎵🔊 Greiti jungikliai (garsumas ir „Mano / Visų“ – prie ⚙️) -->
+<div class="lp-quick" id="lpQuick">
+    <button type="button" id="quickMusicBtn" class="lp-q" onclick="quickToggleMusic()" data-tip="tip.music"><span aria-hidden="true">🎵</span></button>
+    <button type="button" id="quickSoundBtn" class="lp-q" onclick="quickToggleSound()" data-tip="tip.sound"><span aria-hidden="true">🔊</span></button>
+</div>
 <button onclick="leaveGame()" id="leaveBtn" data-tip="tip.leave" class="left-btn leave-btn" data-i18n="game.leftPanel.leave" style="display:none;">
     🚪 Išeiti į meniu
 </button>

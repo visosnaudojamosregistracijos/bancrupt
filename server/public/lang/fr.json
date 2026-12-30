@@ -1875,7 +1875,7 @@
     "srv.pause.leaveCurrent": "Termine ou quitte d’abord ta partie en cours.",
     "srv.pause.resumedMsg": "▶️ {player} a repris la partie !",
     "tip.lang": "Langue du jeu. Les autres joueurs voient la langue qu’ils ont choisie.",
-    "tip.music": "Activer ou couper la musique de fond. Le volume est en dessous.",
+    "tip.music": "Activer ou couper la musique de fond. Le volume est dans ⚙️.",
     "tip.musicVol": "Volume de la musique de fond",
     "tip.sound": "Activer ou couper les sons du jeu : dés, argent, effets des cases.",
     "tip.soundVol": "Volume des sons du jeu",

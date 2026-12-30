@@ -1921,7 +1921,7 @@
     "srv.pause.leaveCurrent": "First finish or leave your current game.",
     "srv.pause.resumedMsg": "▶️ {player} continued the game!",
     "tip.lang": "Game language. Other players see their own chosen language.",
-    "tip.music": "Turn background music on or off. Volume is below.",
+    "tip.music": "Turn background music on or off. Volume is under ⚙️.",
     "tip.musicVol": "Background music volume",
     "tip.sound": "Turn game sounds on or off: dice, money, cell effects.",
     "tip.soundVol": "Game sound volume",

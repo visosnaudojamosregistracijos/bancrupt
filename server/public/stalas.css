@@ -215,3 +215,12 @@ body.stalas #board .player-item.active { box-shadow: inset 0 0 0 3px var(--st-go
 
 /* ⚙️ Nustatymai dabar tik čia, todėl krumpliaratis turi veikti ir bankrutavusiam ar stebinčiam žaidėjui */
 #center-2 .ctrl-settings-btn { pointer-events: auto; }
+
+/* 🎵🔊 Greiti jungikliai kairiajame meniu */
+.lp-quick { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; width: 100%; }
+.lp-q { position: relative; min-width: 0; height: 36px; padding: 0; border: 2px solid var(--gold); border-radius: 8px; background: rgba(0,0,0,.35); font-size: 18px; line-height: 1; cursor: pointer; transition: background .15s; }
+.lp-q:hover { background: rgba(255,215,0,.2); }
+.lp-q.off { border-color: rgba(255,255,255,.35); background: rgba(0,0,0,.5); }
+.lp-q.off span { display: inline-block; filter: grayscale(1); opacity: .5; }
+.lp-q.off::after { content: ''; position: absolute; left: 50%; top: 50%; width: 30px; height: 3px; margin: -1.5px 0 0 -15px; border-radius: 2px; background: #ff5a4d; transform: rotate(-45deg); }
+body.cmp .lp-q { height: 42px; font-size: 20px; }
