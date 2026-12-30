@@ -158,3 +158,19 @@ body.stalas.cmp-portrait #board #buyChoice { top: 36cqh !important; max-width: 9
 body.stalas.cmp-portrait #board #center-1 > .mini-cards-container { --cw: min(18cqw, 9cqh); }
 body.stalas.cmp-portrait #board #center-1::before { font-size: 19px; }
 body.stalas.cmp-portrait #board #center-3, body.stalas.cmp-portrait #board #center-6 { left: 3cqw; right: 3cqw; top: 1.6cqh; bottom: 11cqh; width: auto; height: auto; }
+
+/* ============================================================
+   🎲 KAULIUKŲ TAŠKELIAI – didesni ir plačiau išdėstyti (tinka senam ir naujam viduriui, visoms temoms)
+   Dydis – procentais nuo sienelės, todėl vienodi bet kokio dydžio kauliuke.
+   ============================================================ */
+.dice.d3 .d3-face .dice-dots-container { position: absolute; inset: 0; display: block; width: auto; height: auto; max-width: none; margin: 0; padding: 0; }
+.dice.d3 .d3-face .dice-dot { position: absolute; width: 20% !important; height: 20% !important; min-width: 0; min-height: 0; max-width: none; margin: -10% 0 0 -10% !important; transform: none; }
+.dice.d3 .d3-face :is(.dot-tl, .dot-tc, .dot-tr) { top: 23%; }
+.dice.d3 .d3-face :is(.dot-cl, .dot-cc, .dot-cr) { top: 50%; }
+.dice.d3 .d3-face :is(.dot-bl, .dot-bc, .dot-br) { top: 77%; }
+.dice.d3 .d3-face :is(.dot-tl, .dot-cl, .dot-bl) { left: 23%; }
+.dice.d3 .d3-face :is(.dot-tc, .dot-cc, .dot-bc) { left: 50%; }
+.dice.d3 .d3-face :is(.dot-tr, .dot-cr, .dot-br) { left: 77%; }
+
+/* Neoninėje temoje vidinė tamsi sienelė uždengdavo pusę kauliuko (dingdavo taškeliai) */
+body.theme-neon .dice.d3 .d3-in { display: none; }

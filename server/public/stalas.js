@@ -5,7 +5,9 @@
 // ============================================================
 const STALAS_KEY = 'bancrupt_boardMiddle';
 
-function stalasPref() { try { return localStorage.getItem(STALAS_KEY) !== 'senas'; } catch (e) { return true; } }
+// 🔧 Ką mato žaidėjas, kuris pats nieko nepasirinko: 'senas' – naujas vidurys dar bandomas, 'naujas' – įjungtas visiems
+const STALAS_DEFAULT = 'senas';
+function stalasPref() { let v = null; try { v = localStorage.getItem(STALAS_KEY); } catch (e) {} return (v || STALAS_DEFAULT) === 'naujas'; }
 function stalasOn() { return !!document.body && document.body.classList.contains('stalas'); }
 
 function applyStalas() {
