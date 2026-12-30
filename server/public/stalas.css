@@ -254,3 +254,8 @@ body.cmp #cellActionInfo .b5-title .cell5-chip { font-size: inherit !important; 
 body.cmp #cellActionInfo .b5-info { font-size: calc(var(--c-cfont, 10px) * 1.25 * var(--c5k, 1)) !important; }
 body:not(.cmp) #cellActionInfo .b5-scene { max-height: min(120px, 13.5vh); }
 #cellActionInfo .b5-title .cell5-chip { font-size: inherit; }
+/* 🧊 2D / 3D / 3D+ kairėje, po garsų mygtukais */
+#leftPanel #lpViewSlot { width: 100%; }
+#leftPanel #boardViewSwitch { box-sizing: border-box; border: 2px solid var(--gold); border-radius: 8px; overflow: hidden; }
+#leftPanel #boardViewSwitch button { height: 30px; padding: 0; font-size: 12px; font-weight: 800; }
+body.cmp #leftPanel #boardViewSwitch button { height: 38px; font-size: 14px; }
