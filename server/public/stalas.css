@@ -212,3 +212,6 @@ body.stalas:not(.cmp) #board .row-middle-center:has(.player-item:nth-child(6)) :
 body.stalas:not(.cmp) #board #center-3, body.stalas:not(.cmp) #board #center-6 { left: 2cqw; width: 25cqw; }
 body.stalas #board #playersList { padding: 3px 0 !important; }
 body.stalas #board .player-item.active { box-shadow: inset 0 0 0 3px var(--st-gold), 0 3px 7px rgba(0,0,0,.35) !important; }
+
+/* ⚙️ Nustatymai dabar tik čia, todėl krumpliaratis turi veikti ir bankrutavusiam ar stebinčiam žaidėjui */
+#center-2 .ctrl-settings-btn { pointer-events: auto; }

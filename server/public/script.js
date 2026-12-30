@@ -6057,6 +6057,9 @@ const CENTER_GIFS = {
 };
 // Langeliai, ant kurių atsistojus rodomas GIF (langelio nr. → GIF arba keli GIF, rodomi pakaitomis)
 const CELL_CENTER_GIFS = { 0: 'startas', 2: 'dujos', 5: 'mokesciai', 8: 'oro-uostas', 11: 'spa', 14: 'siuksles', 19: 'gelezinkelis', 21: ['latru1', 'latru2'], 24: 'baseinas', 26: 'taksi', 28: 'elektra', 32: 'pirtis', 37: ['uostas1', 'uostas2'], 44: ['vanduo1', 'vanduo2'], 46: 'autobusai', 48: 'papludimys', 50: 'gimtadienis' };
+// 👀 Šias nuotraukas mato visi prie stalo; kitas – tik tas, kas pats atsistojo (kitiems lieka langelio animacija)
+const GIFS_FOR_ALL = new Set(['startas', 'mokesciai', 'greitoji', 'kalejimas', 'latru1', 'latru2', 'pirtis', 'gimtadienis', 'taksi']);
+function gifVisibleToMe(kind, player) { return GIFS_FOR_ALL.has(kind) || (!!player && player.id === playerId); }
 const cellGifTurn = {};
 function cellCenterGifKind(fieldId) {
     const v = CELL_CENTER_GIFS[fieldId];
@@ -6128,7 +6131,7 @@ function showCenterGif(kind, player, ms) {
     const cfg = CENTER_GIFS[kind];
     const board = document.getElementById('board');
     const center = board && board.querySelector('.row-middle-center');
-    if (!cfg || !center || cfg.missing || !gifsEnabled()) return;
+    if (!cfg || !center || cfg.missing || !gifsEnabled() || !gifVisibleToMe(kind, player)) return;
     // Tas pats GIF tam pačiam įvykiui nerodomas du kartus iš eilės
     if (centerGifLast.kind === kind && Date.now() - centerGifLast.at < 2500) return;
     centerGifLast = { kind, at: Date.now() };
@@ -6188,6 +6191,7 @@ function cellShowActive() { return document.body.classList.contains('cell-show')
 function endCellShow() { cellShowRun++; document.body.classList.remove('cell-show'); }
 function afterCellShow(cb) { if (!cellShowActive()) cb(); else setTimeout(() => afterCellShow(cb), 120); }
 async function runCellShow(fieldId, kind, player) {
+    if (!gifVisibleToMe(kind, player)) return;      // svetimas ėjimas ant paprasto langelio – tik animacija
     const run = ++cellShowRun;
     const alive = () => run === cellShowRun;
     const board = document.getElementById('board');
@@ -8145,7 +8149,7 @@ const TOUR_STEPS = [
     { sel: '#center-1', key: 'tour.me' },
     { sel: '#tradeBtn', key: 'tour.trade' },
     { sel: '#infoBtn', key: 'tour.info' },
-    { sel: '#lpSettingsToggle', key: 'tour.settings', openPanel: true },
+    { sel: '#ctrlSettingsBtn', key: 'tour.settings' },
     { sel: '#helpTourBtn', key: 'tour.help' }
 ];
 const tourUi = { i: 0, steps: [], active: false, autoTried: false };
