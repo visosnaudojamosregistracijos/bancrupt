@@ -207,3 +207,8 @@ body.stalas:not(.cmp) #board #center-3, body.stalas:not(.cmp) #board #center-6 {
 /* 6–8 žaidėjai: sąrašui daugiau vietos, langui mažiau */
 body.stalas:not(.cmp).st-chat #board #center-4:has(.player-item:nth-child(6)), body.stalas:not(.cmp).st-journal #board #center-4:has(.player-item:nth-child(6)) { height: 48cqh; }
 body.stalas:not(.cmp) #board .row-middle-center:has(.player-item:nth-child(6)) :is(#center-3, #center-6) { top: 52.5cqh; }
+
+/* Žaidėjų sąrašas, pokalbių / žurnalo langas ir mygtukai – vienodo pločio, kraštai vienoje linijoje */
+body.stalas:not(.cmp) #board #center-3, body.stalas:not(.cmp) #board #center-6 { left: 2cqw; width: 25cqw; }
+body.stalas #board #playersList { padding: 3px 0 !important; }
+body.stalas #board .player-item.active { box-shadow: inset 0 0 0 3px var(--st-gold), 0 3px 7px rgba(0,0,0,.35) !important; }
