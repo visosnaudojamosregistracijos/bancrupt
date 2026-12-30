@@ -991,7 +991,12 @@ class Game {
         if (bot.inJail) {
             if (bot.money >= C.JAIL_FINE * 2) {
                 console.log(`🤖 ${bot.name}: moka €${C.JAIL_FINE} iš kalėjimo`);
-                this.payJailFine(bot.id);
+                const paid = this.payJailFine(bot.id);
+                // 🔓 Visi mato (ir žurnale), kad botas sumokėjo ir išėjo
+                if (paid && paid.success && this.emitFunction) {
+                    this.emitFunction('gameState', this.getGameState());
+                    this.emitFunction('message', { key: 'game.paidJailFine', data: { player: bot.name, fine: C.JAIL_FINE } });
+                }
                 await this.botSleep(1000);
                 return { action: 'paid_jail', message: L('srv.game.isejo_is_kalejimo', { bot: bot.name }) };
             }
@@ -1136,7 +1141,21 @@ class Game {
         return true;
     }
 
+    // ⏸️ Žaidžiant vien su botais laikmatis stovi, kol atidarytas langas (nustatymai, taisyklės, mainai…).
+    // Naršyklė tai patvirtina kas 15 s – dingus ryšiui pauzė pati baigiasi. Su kitais žmonėmis neveikia.
+    setWindowPause(playerId, on) {
+        const humans = this.players.filter(p => !p.isBot && !p.left && !p.kicked && !p.bankrupt);
+        const ok = on === true && humans.length === 1 && humans[0].id === playerId;
+        this.windowPauseAt = ok ? Date.now() : 0;
+        if (this.gameStarted && !this.gameFinished) this.updateTurnTimerAfterAction(null, false);
+    }
+    windowPauseActive() {
+        if (!this.windowPauseAt || Date.now() - this.windowPauseAt > C.WINDOW_PAUSE_ALIVE_MS) return false;
+        return this.players.filter(p => !p.isBot && !p.left && !p.kicked && !p.bankrupt).length === 1;
+    }
+
     shouldPauseTurnTimer() {
+        if (this.windowPauseActive()) return true;
         const T = this.tradingLogic;
         if (!T) return false;
         if ([...T.auctions.values()].some(a => a && a.isActive)) return true;
@@ -2333,7 +2352,8 @@ class Game {
             player.jailTurns = 0;
             this.addMessageKey('game.leftJail', { player: player.name });
             this.pendingFieldPlayerId = player.id;
-            return this.continueAfterJail(player, dice1, dice2);
+            return Object.assign(this.continueAfterJail(player, dice1, dice2),
+                { jailOut: { key: 'game.leftJail', data: { player: player.name } } });
         } else if (player.jailTurns >= 3) {
             // Pagal taisykles: trūksta pinigų – parduok turtą; bankrotas tik tada, kai ir pardavus viską neužtektų
             if (player.money + this.liquidationValue(player) < C.JAIL_FINE) {
@@ -2369,7 +2389,8 @@ this.addMessageKey('game.paidJailFine', {
                 this.checkDebtor(player.id);
             }
             this.pendingFieldPlayerId = player.id;
-            return this.continueAfterJail(player, dice1, dice2);
+            return Object.assign(this.continueAfterJail(player, dice1, dice2),
+                { jailOut: { key: 'game.paidJailFine', data: { player: player.name, fine: C.JAIL_FINE } } });
         } else {
             this.addMessageKey('game.jailAttempt', {
                 player: player.name,

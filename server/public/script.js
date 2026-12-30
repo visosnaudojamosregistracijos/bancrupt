@@ -175,6 +175,7 @@ function initSocket() {
         showLobbyMessage(tf('cli.zaidimas_sukurtas_id', { gameId }), '#28a745');
         // playStartSound();
         enterGame();
+        quickBotStep({ players: [] });   // 🤖 greitas startas prieš botą
     });
 
     socket.on('joinedGame', (data) => {
@@ -309,6 +310,11 @@ function initSocket() {
     if (state && state.gameStarted && !centerGifsStarted && gifsEnabled()) setTimeout(preloadCenterGifs, 1500);   // 🎬 GIF – tik kai tikrai žaidžiama
     updateUI(state);
     handleTurnPopup(state);
+    // 🎲 Perkrovus puslapį ar grįžus – kauliukai rodo paskutinį metimą, o ne 1 ir 1
+    if (!diceThrown && state && state.gameStarted && Array.isArray(state.diceValues)) {
+        const dv = state.diceValues;
+        setTimeout(() => { if (!diceThrown) { updateSingleDice('centerDice1', dv[0]); updateSingleDice('centerDice2', dv[1]); } }, 650);
+    }
         // 💀 Bankroto langas lieka atidarytas, kol žaidėjas pats paspaudžia „Taip“ arba „Ne“.
         // Uždarom tik jei bankrotuoti nebeįmanoma (jau bankrutavęs, pasitraukęs, išmestas ar žaidimas baigtas).
         {
@@ -569,6 +575,7 @@ socket.on('soundFilesUpdated', (files) => {
     socket.on('waitingRoomUpdate', (state) => {
     // console.log('⏳ Waiting room update:', state);
     updateWaitingRoom(state);
+    quickBotStep(state);
 });
 
     socket.on('gameStarted', (data) => {
@@ -1019,6 +1026,7 @@ function applyBoardSettings(s) {
         updateUI(gameState);
     });
 
+   let lastBuyJournalAt = 0;
    socket.on('message', (msg) => {
     console.log('📢 Pranešimas:', msg);
 
@@ -1035,7 +1043,8 @@ function applyBoardSettings(s) {
         }
         
         const text = getTranslatedMessage(msg.key, msg.data || {});
-        addJournal(text);
+        // Pirkimą į žurnalą jau įrašė „buyConfirmed“ – antros eilutės nereikia
+        if (!((msg.key === 'game.boughtProperty' || msg.key === 'game.boughtCanRoll') && Date.now() - lastBuyJournalAt < 4000)) addJournal(text);
         showKeyPopup(msg.key, msg.data, text);
         try {
             if (msg.key === 'game.passedStart' || msg.key === 'game.landedOnStart') fxStart3(0, msg.data && msg.data.bonus);
@@ -1135,6 +1144,11 @@ function applyBoardSettings(s) {
         addJournal(msg);
     };
     
+    // 🎲 Metimas ir išėjimas iš kalėjimo į žurnalą rašomi iškart: pirma metimas, o tik po to – kas atsitiko langelyje
+    const isRoll = typeof msg === 'string' && /\b[1-6]\+[1-6]=\d{1,2}\b/.test(msg);
+    const isJailOut = msg && typeof msg === 'object' && (msg.key === 'game.leftJail' || msg.key === 'game.paidJailFine' || msg.key === 'game.testRoll');
+    if (isRoll || isJailOut) { processMsg(); return; }
+
     // 🆕 Jei animacija vyksta – laukiam, kol baigsis
     if (isAnimating) {
         const waitForAnim = setInterval(() => {
@@ -1163,11 +1177,14 @@ socket.on('buyConfirmed', (data) => {
         }
         
         let msg;
+        const boughtField = gameState && gameState.board ? gameState.board.find(f => f.name === data.fieldName) : null;
+        const boughtCost = data.cost || data.fieldCost || (boughtField ? boughtField.cost : 0);
         if (data.playerId === playerId) {
-            msg = tf('cli.j_bought_me', { fieldName: data.fieldName });
+            msg = tf('cli.j_bought_me', { fieldName: data.fieldName, cost: boughtCost });
         } else {
-            msg = tf('cli.j_bought_other', { playerName: data.playerName, fieldName: data.fieldName });
+            msg = tf('cli.j_bought_other', { playerName: data.playerName, fieldName: data.fieldName, cost: boughtCost });
         }
+        lastBuyJournalAt = Date.now();
         
         addJournal(msg);
         
@@ -3272,6 +3289,19 @@ let html = `<div class="info-header">${field.icon || ''} ${infoName} (#${fieldId
         html += `</div>`;
     }
     
+    // 💡 Tavo sklypas – ką su juo gali daryti
+    if (owner && owner.id === playerId) {
+        html += `<div class="info-section info-hint"><div class="info-section-title">${tt('cardhint.title', 'Ką gali daryti')}</div>`;
+        if (field.type === 'property' && field.color) {
+            const street = gameState.board.filter(f => f.type === 'property' && f.color === field.color);
+            const have = street.filter(f => owner.properties.includes(f.id)).length;
+            html += '<p>' + (have < street.length
+                ? tt('cardhint.build', '🏗️ Statyti – tik turint visą gatvę. Dabar turi {have} iš {all}.').replace('{have}', have).replace('{all}', street.length)
+                : tt('cardhint.full', '🏗️ Turi visą gatvę – gali statyti. Taisyklė: {rule}. Mygtukas atsiras šalia „Mesti“.').replace('{rule}', buildRuleLabel(gameState.buildRule || 2))) + '</p>';
+        }
+        html += '<p>' + tt('cardhint.sell', '💰 Parduoti – mygtukas „Prekyba“: bankui, aukcione arba kitam žaidėjui.') + '</p></div>';
+    }
+
     if (field.type === 'tax') {
         if (field.id === 5) {
     html += `<div class="info-section"><div class="info-row"><span class="label">${tf('cli.i_tax')}</span><span class="value red">€100</span></div></div>`;
@@ -3624,6 +3654,54 @@ function showLobbyMessage(msg, color) {
     if (el1) el1.innerHTML = `<span style="color:${color || '#d4b896'}">${msg}</span>`;
     if (el2) el2.innerHTML = `<span style="color:${color || '#d4b896'}">${msg}</span>`;
 }
+
+// 🤖 Greitas startas: stalas, vienas botas ir iškart žaidimas
+let quickBotPending = false, quickBotTimer = null;
+function quickBotGame() {
+    if (quickBotPending) return;
+    if (!isConnected) { alert(tf('cli.nera_rysio_su_serveriu_2')); playErrorSound(); return; }
+    let name = '', userId = null;
+    try {
+        const u = JSON.parse(localStorage.getItem('bancrupt_user') || 'null');
+        if (u) { name = u.username || ''; userId = u.userId || null; }
+    } catch (e) {}
+    if (!name) name = tt('landing.quickName', 'Žaidėjas');
+    quickBotPending = true;
+    clearTimeout(quickBotTimer);
+    quickBotAsked = false;
+    quickBotTimer = setTimeout(() => { quickBotPending = false; }, 15000);   // nepavyko – mygtukas vėl veikia
+    playClickSound();
+    clearJournal();
+    clearChat();
+    socket.emit('createGame', { name, color: null, isPublic: false, userId, lang: (typeof currentLang !== 'undefined' ? currentLang : 'lt') });
+}
+// Kviečiama gavus laukimo kambario būseną: pirma pridedam botą, tada pradedam
+let quickBotAsked = false;
+function quickBotStep(state) {
+    if (!quickBotPending || !state || !state.players) return;
+    if (!state.players.some(p => p.isBot)) {
+        if (!quickBotAsked) { quickBotAsked = true; socket.emit('addBot'); }
+        return;
+    }
+    quickBotPending = false; quickBotAsked = false;
+    clearTimeout(quickBotTimer);
+    socket.emit('startGame');
+}
+
+// ⏸️ Žaidžiant vien su botais laikmatis palaukia, kol atidarytas langas
+(function initWindowPause() {
+    const IDS = ['settingsModal', 'tradingModal', 'tradeOfferModal', 'rulesModal', 'demolishModal', 'gameStatsModal', 'statsModal', 'leadersModal', 'feedbackModal', 'bankruptModal'];
+    let was = false, sentAt = 0;
+    const shown = id => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; };
+    setInterval(() => {
+        if (typeof socket === 'undefined' || !socket || !socket.connected || window.__spectator) { was = false; return; }
+        const g = gameState;
+        const solo = !!(g && g.gameStarted && g.players && g.players.filter(p => !p.isBot && !p.left && !p.kicked && !p.bankrupt).length === 1);
+        const on = solo && !document.hidden && (IDS.some(shown) || (typeof tourUi !== 'undefined' && !!tourUi.active));
+        if (on ? (!was || Date.now() - sentAt > 15000) : was) { socket.emit('windowPause', { on }); sentAt = Date.now(); }
+        was = on;
+    }, 400);
+})();
 
 function createGame() {
     const name = document.getElementById('createPlayerName').value.trim();
@@ -4864,7 +4942,9 @@ function throwSingleDice(diceId, value, opts) {
 }
 
 // Grąžina Promise, kuris išsipildo, kai kauliukai nusileidžia
+let diceThrown = false;   // ar šiame puslapyje kauliukai jau buvo mesti
 function updateDiceDisplay(value1, value2) {
+    diceThrown = true;
     if (navigator.vibrate) {
         try { navigator.vibrate([50, 30, 50, 30, 100]); } catch (e) {}
     }
@@ -8944,7 +9024,9 @@ function cameraStart(cellEl, forPlayerId) {
     const cr = cellEl.getBoundingClientRect();
     const cellSize = Math.max(20, Math.min(cr.width, cr.height));
     camState.base = { left: b.left, top: b.top, width: b.width, height: b.height };
-    camState.k = Math.max(1.5, Math.min(2.3, (Math.min(b.width, b.height) * 0.3) / cellSize));
+    // Švelnus priartinimas – šoniniai langeliai lieka matomi (telefone langeliai maži, tad šiek tiek arčiau)
+    const kMax = document.body.classList.contains('cmp') ? 1.8 : 1.5;
+    camState.k = Math.max(1.3, Math.min(kMax, (Math.min(b.width, b.height) * 0.3) / cellSize));
     camState.curK = 1; camState.curTx = 0; camState.curTy = 0;
     camState.on = true;
     cam.classList.add('cam-active');

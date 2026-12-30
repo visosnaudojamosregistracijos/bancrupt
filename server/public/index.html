@@ -42,6 +42,7 @@
 
 <div class="landing-buttons landing-buttons-v2">
                     <button class="landing-play-btn" onclick="goToMenu()" data-i18n="landing.play">🎮 Žaisti</button>
+                    <button type="button" class="landing-bot-btn" onclick="quickBotGame()" data-i18n="landing.quickBot">🤖 Žaisti prieš botą iškart</button>
                     <p class="landing-hint" data-i18n="landing.noSignup">Registracija nebūtina – žaisk iškart</p>
                     <div class="landing-row">
                         <button class="landing-btn-ghost" onclick="goToLogin()" data-i18n="landing.login">🔑 Prisijungti</button>
@@ -63,6 +64,7 @@
                 
                 <div class="landing-buttons landing-buttons-v2">
                     <button class="landing-play-btn" onclick="goToMenu()" data-i18n="landing.play">🎮 Žaisti</button>
+                    <button type="button" class="landing-bot-btn" onclick="quickBotGame()" data-i18n="landing.quickBot">🤖 Žaisti prieš botą iškart</button>
                     <div class="landing-row">
                         <button class="landing-btn-ghost" onclick="openStatsModal()" data-i18n="landing.stats">📊 Mano statistika</button>
                         <button class="landing-btn-ghost" onclick="openMyGames()" data-i18n="pause.myGames">⏸️ Mano žaidimai</button>
@@ -798,8 +800,8 @@
             
             <h3 data-i18n="rules.propsTitle">🏠 SKLYPAI IR NAMAI</h3>
             <ul>
-                <li data-i18n="rules.props1">Nusipirkęs sklypą gali statyti namus (iki 4)</li>
-                <li data-i18n="rules.props2">Surinkęs visą spalvų grupę – gali statyti</li>
+                <li data-i18n="rules.props1">Statyti gali tik surinkęs visą gatvę – visus tos pačios spalvos sklypus</li>
+                <li data-i18n="rules.props2">Ant kiekvieno sklypo – iki 4 namų, o po jų – viešbutis</li>
                 <li data-i18n="rules.props3">4 namai + viešbutis = didžiausia nuoma</li>
                 <li><b data-i18n="rules.buildRuleLine">🏗️ Statybų taisyklę pasirenka stalo kūrėjas:</b>
                     <ol style="margin:4px 0 0 18px;">

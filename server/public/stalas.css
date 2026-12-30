@@ -259,3 +259,38 @@ body:not(.cmp) #cellActionInfo .b5-scene { max-height: min(120px, 13.5vh); }
 #leftPanel #boardViewSwitch { box-sizing: border-box; border: 2px solid var(--gold); border-radius: 8px; overflow: hidden; }
 #leftPanel #boardViewSwitch button { height: 30px; padding: 0; font-size: 12px; font-weight: 800; }
 body.cmp #leftPanel #boardViewSwitch button { height: 38px; font-size: 14px; }
+
+/* 🖼️ Ikonos neužstoja pavadinimo ir kainos: viršuje / apačioje – virš teksto, šonuose – šalia */
+body:not(.cmp) #board .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { opacity: 1; }
+body:not(.cmp) #board :is(.row-top, .row-bottom) .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { top: 31%; font-size: calc(var(--cell-font-size, 11px) * 4.4); }
+body:not(.cmp) #board :is(.row-top, .row-bottom) .cell:not(.corner):has(.cell-bg-icon) .cell-name { top: 70%; transform: translate(-50%, -60%); }
+body:not(.cmp) #board :is(.row-top, .row-bottom) .cell:not(.corner):has(.cell-bg-icon) .cell-cost { top: auto; bottom: 5%; transform: translate(-50%, 0); }
+body:not(.cmp) #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) .cell-bg-icon { left: 21%; top: 52%; font-size: calc(var(--cell-font-size, 11px) * 3.6); }
+body:not(.cmp) #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) :is(.cell-name, .cell-cost) { left: 67%; }
+body:not(.cmp) #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) .cell-name { max-width: 64%; }
+body:not(.cmp) #board .row-bottom .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { top: 27%; }
+body:not(.cmp) #board .row-bottom .cell:not(.corner):has(.cell-bg-icon) .cell-name { top: 60%; }
+body:not(.cmp) #board .row-bottom .cell:not(.corner):has(.cell-bg-icon) .cell-cost { bottom: 14%; }
+/* Telefonas */
+body.cmp #board .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { opacity: .95 !important; }
+body.cmp-portrait #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) .cell-bg-icon { top: 27%; font-size: calc(var(--c-ic-side, 18px) * .58) !important; }
+body.cmp-portrait #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) .cell-name { top: 71%; }
+body.cmp-portrait #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) .cell-cost { top: 77%; }
+/* siauri langeliai: ikona gale (kur kitų spalvos juosta), pavadinimas – šalia */
+body.cmp-narrow #board :is(.row-top, .row-bottom) .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { font-size: calc(var(--c-ic-edge, 20px) * .7) !important; }
+body.cmp-narrow #board .row-top .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { top: 87%; }
+body.cmp-narrow #board .row-bottom .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { top: 13%; }
+/* telefonas gulsčias: šonuose ikona kairėje, viršuje / apačioje – maža virš teksto */
+body.cmp-landscape #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) .cell-bg-icon { left: 17%; top: 50%; font-size: calc(var(--c-ic-side, 18px) * .8) !important; }
+body.cmp-landscape #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) :is(.cell-name, .cell-cost) { left: 63%; }
+body.cmp-landscape #board :is(.row-middle-left, .row-middle-right) .cell:has(.cell-bg-icon) .cell-name { max-width: 70% !important; }
+body.cmp-landscape:not(.cmp-narrow) #board :is(.row-top, .row-bottom) .cell:not(.corner):has(.cell-bg-icon) .cell-bg-icon { top: 24%; font-size: calc(var(--c-ic-edge, 20px) * .5) !important; }
+body.cmp-landscape:not(.cmp-narrow) #board :is(.row-top, .row-bottom) .cell:not(.corner):has(.cell-bg-icon) .cell-name { top: 62%; transform: translate(-50%, -50%); }
+body.cmp-landscape:not(.cmp-narrow) #board :is(.row-top, .row-bottom) .cell:not(.corner):has(.cell-bg-icon) .cell-cost { top: auto; bottom: 2%; transform: translate(-50%, 0); }
+/* 🤖 Greitas startas prieš botą */
+.landing-bot-btn { width: 100%; padding: 14px 18px; border: 2px solid var(--gold); border-radius: 14px; background: rgba(0,0,0,.28); color: #ffe27a; font-size: 17px; font-weight: 800; cursor: pointer; }
+.landing-bot-btn:hover { background: rgba(255,215,0,.18); }
+.landing-bot-btn:focus-visible { outline: 3px solid #fff; outline-offset: 3px; }
+/* 💡 Patarimai sklypo kortelėje */
+#cellInfoTooltip .info-hint p { margin: 4px 0; font-size: 12px; line-height: 1.35; white-space: normal; max-width: 260px; }
+body.theme-neon #leftPanel #boardViewSwitch button.active { background: #0ff !important; color: #001018 !important; text-shadow: none !important; }

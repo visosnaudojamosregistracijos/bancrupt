@@ -578,6 +578,7 @@ try {
                 if (result.rollResult.dice && result.rollResult.player) {
                     const rollMsg = L('srv.game.rolled', { player: result.rollResult.player.name, d1: result.rollResult.dice[0], d2: result.rollResult.dice[1], total: result.rollResult.total });
                     io.to(gameId).emit('message', rollMsg);
+                    if (result.rollResult.jailOut) io.to(gameId).emit('message', result.rollResult.jailOut);
                 }
                 
                 // 🆕 Jei reikia processField – apdorojam po animacijos
@@ -1292,6 +1293,7 @@ io.on('connection', (socket) => {
             if (result.dice && result.player) {
                 const rollMsg = L('srv.game.rolled', { player: result.player.name, d1: result.dice[0], d2: result.dice[1], total: result.total });
                 io.to(socket.gameId).emit('message', rollMsg);
+                if (result.jailOut) io.to(socket.gameId).emit('message', result.jailOut);
             }
             
             // 🆕 Jei NE needsProcessField (3 dubliai, kalėjimas) – siunčiam pranešimą IŠKART
@@ -2581,8 +2583,20 @@ socket.on('movementFinished', () => {
     // ============================================
     // ATSIJUNGIMAS
     // ============================================
+    // ⏸️ Atidarytas langas žaidžiant vien su botais – ėjimo laikmatis palaukia
+    socket.on('windowPause', (data) => {
+        if (!socket.gameId || socket.playerId === undefined || socket.playerId === null) return;
+        const game = games.get(socket.gameId);
+        if (game) game.setWindowPause(socket.playerId, !!(data && data.on === true));
+    });
+
     socket.on('disconnect', () => {
     console.log('👋 Žaidėjas atsijungė:', socket.id);
+    {
+        const wg = socket.gameId ? games.get(socket.gameId) : null;
+        const wp = wg && wg.players.find(p => p.id === socket.playerId);
+        if (wg && wg.windowPauseAt && wp && wp.socketId === socket.id) wg.setWindowPause(socket.playerId, false);
+    }
     
     socket.leave('lobby');
     

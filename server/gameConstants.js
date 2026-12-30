@@ -117,6 +117,7 @@ module.exports = {
     BUILD_WINDOW_MS: 15000,
     TURN_MAX_MS: 180000,          // ⏱️ ėjimo laikmatis po veiksmų atsinaujina, bet ne ilgiau nei 3 min
     TURN_RESUME_MIN_MS: 20000,    // po aukciono / mainų – bent 20 s
+    WINDOW_PAUSE_ALIVE_MS: 40000,   // ⏸️ su botais: atidaryto lango pauzė galioja tiek nuo paskutinio patvirtinimo
     TRADE_PAUSE_MAX_MS: 60000,    // laukiant atsakymo į mainus laikmatis stovi ne ilgiau nei 60 s
 
     // 🎲 Figūrėlių formos (žaidėjas renkasi laukimo kambaryje)
@@ -175,4 +176,4 @@ module.exports = {
         '#9c0505', '#e2de00', '#5506d3', '#05b130',
         '#000000', '#00adc4', '#492b1f', '#0609d6'
     ]
-};
+};
