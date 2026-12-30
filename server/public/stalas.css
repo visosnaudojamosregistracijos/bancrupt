@@ -294,3 +294,46 @@ body.cmp-landscape:not(.cmp-narrow) #board :is(.row-top, .row-bottom) .cell:not(
 /* 💡 Patarimai sklypo kortelėje */
 #cellInfoTooltip .info-hint p { margin: 4px 0; font-size: 12px; line-height: 1.35; white-space: normal; max-width: 260px; }
 body.theme-neon #leftPanel #boardViewSwitch button.active { background: #0ff !important; color: #001018 !important; text-shadow: none !important; }
+
+/* 🎲 Figūrėlės stovi šalia pavadinimo ir kainos, o ne ant jų */
+#board .cell[data-ps="t"] .players-on-cell { top: 3% !important; bottom: auto !important; }
+#board .cell[data-ps="b"] .players-on-cell { bottom: 3% !important; }
+#board .cell[data-ps="c"] .players-on-cell { bottom: 3% !important; }
+#board .cell[data-ps="l"] .players-on-cell, #board .cell[data-ps="l"] .players-on-cell.multi { left: 2% !important; right: auto !important; bottom: 4% !important; transform: none; justify-content: flex-start !important; }
+#board .cell[data-ps="r"] .players-on-cell, #board .cell[data-ps="r"] .players-on-cell.multi { right: 2% !important; left: auto !important; bottom: 4% !important; transform: none; justify-content: flex-end !important; }
+#board .cell:is([data-ps="l"], [data-ps="r"]) .players-on-cell:not(.multi) .player-dot.has-piece { margin: 0 !important; }
+#board .cell[data-ps="t"] .walker-holder:not(.is-taxi) { align-items: flex-start; padding-top: 3%; padding-bottom: 0; }
+#board .cell:is([data-ps="b"], [data-ps="c"]) .walker-holder:not(.is-taxi) { padding-bottom: 3%; }
+#board .cell[data-ps="l"] .walker-holder:not(.is-taxi) { justify-content: flex-start; padding: 0 0 2% 2%; }
+#board .cell[data-ps="r"] .walker-holder:not(.is-taxi) { justify-content: flex-end; padding: 0 2% 2% 0; }
+/* Savo sklypai ir kortelės – paspaudžiami */
+#center-1 .mini-card[data-field-id] { cursor: pointer; }
+/* 🏠 Sklypo langas */
+#propCardModal { display: none; position: fixed; inset: 0; z-index: 9990; background: rgba(0,0,0,.6); align-items: center; justify-content: center; padding: 14px; }
+.pc-box { position: relative; width: 100%; max-width: 330px; max-height: 94vh; overflow-y: auto; box-sizing: border-box; padding: 18px 16px 16px; border: 3px solid var(--gold-dark, #c9a84c); border-radius: 16px; background: linear-gradient(145deg, #f5f0e8, #e8d5b5); color: #3d2b1f; box-shadow: 0 20px 60px rgba(0,0,0,.6); }
+.pc-x { position: absolute; top: 8px; right: 8px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: #dc3545; color: #fff; font-size: 16px; font-weight: 800; cursor: pointer; }
+.pc-info { font-size: 14px; }
+.pc-info .info-header { padding: 0 36px 8px 0; font-size: 18px; font-weight: 800; color: #1a6b3c; }
+.pc-info .info-row { display: flex; justify-content: space-between; gap: 10px; padding: 2px 0; font-size: 14px !important; }
+.pc-info .value { font-weight: 800; }
+.pc-info .value.green { color: #1e7e34; }
+.pc-info .info-section { margin-top: 8px; padding-top: 6px; border-top: 1px dashed #b99b5e; }
+.pc-info .info-section-title { font-weight: 800; color: #1a6b3c; }
+.pc-btns { display: grid; gap: 8px; margin-top: 14px; }
+.pc-btn { min-height: 44px; padding: 8px 12px; border: 0; border-radius: 10px; font-size: 15px; font-weight: 800; color: #fff; cursor: pointer; }
+.pc-build { background: #1e7e34; } .pc-sell { background: #a85d00; } .pc-trade { background: #2a5f9e; }
+.pc-btn:disabled { background: #a7a199; cursor: not-allowed; }
+.pc-note { margin: -2px 2px 4px; font-size: 13px; line-height: 1.35; }
+/* 🔄 Grįžtama į žaidimą */
+#returningBox { position: fixed; inset: 0; z-index: 999998; flex-direction: column; align-items: center; justify-content: center; gap: 18px; background: linear-gradient(145deg, #1a6b3c, #0f4a2a); color: #ffe27a; font: 800 20px/1.3 sans-serif; }
+.rt-spin { width: 46px; height: 46px; border: 5px solid rgba(255,215,0,.25); border-top-color: #ffd700; border-radius: 50%; animation: rtSpin .9s linear infinite; }
+@keyframes rtSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .rt-spin { animation-duration: 4s; } }
+body:is(.board-3d, .board-3dp) #board .cell:is([data-ps="l"], [data-ps="r"]) .players-on-cell { transform: translateZ(2px) !important; }
+body.cmp-portrait #board :is(.row-middle-left, .row-middle-right) .cell[data-ps="t"] .players-on-cell { top: -7% !important; }
+body.cmp-portrait #board :is(.row-middle-left, .row-middle-right) .cell[data-ps="t"] .walker-holder:not(.is-taxi) { padding-top: 0; transform: translateY(-7%); }
+@media (max-height: 480px) and (orientation: landscape) {
+    .pc-box { max-width: 620px; display: grid; grid-template-columns: 1fr 1fr; gap: 0 18px; align-items: center; padding: 12px 14px; }
+    .pc-box .pc-btns { margin: 34px 0 0; }
+    .pc-info .info-row { font-size: 13px !important; padding: 1px 0; }
+}

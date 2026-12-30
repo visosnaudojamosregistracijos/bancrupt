@@ -19,6 +19,22 @@
     <link rel="stylesheet" href="/css/siboliai.css">
 </head>
 <body>
+<!-- 🔄 Perkrovus puslapį žaidimo metu – vietoj pradinio puslapio rodom, kad grįžtama į žaidimą -->
+<div id="returningBox" style="display:none;"><div class="rt-spin"></div><p></p></div>
+<script>
+(function () {
+    try {
+        var q = new URLSearchParams(location.search);
+        if (!localStorage.getItem('bancrupt_gameId') || !localStorage.getItem('bancrupt_playerToken') || q.get('watch') || q.get('game')) return;
+        var T = { lt: 'Grįžtama į žaidimą…', en: 'Returning to your game…', ru: 'Возвращаемся в игру…', de: 'Zurück ins Spiel…', fr: 'Retour à la partie…', es: 'Volviendo a la partida…' };
+        var box = document.getElementById('returningBox');
+        box.querySelector('p').textContent = T[localStorage.getItem('bancrupt_lang')] || T.lt;
+        box.style.display = 'flex';
+        window.__returnDone = function () { box.style.display = 'none'; window.__returnDone = null; };
+        setTimeout(function () { if (window.__returnDone) window.__returnDone(); }, 10000);   // nepavyko – rodom pradinį puslapį
+    } catch (e) {}
+})();
+</script>
 
     <!-- 🌐 KALBOS PASIRINKIMAS -->
 <div id="langSwitcher" style="position: fixed; top: 10px; right: 10px; z-index: 999999; display: flex; gap: 5px;">

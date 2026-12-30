@@ -225,6 +225,7 @@ function initSocket() {
         });
         console.log('🧹 Visi modalai uždaryti (reconnected)');
         
+        if (window.__returnDone) window.__returnDone();
         showLobbyMessage(tf('cli.grizai_zaidima'), '#28a745');
         playStartSound();
         enterGame();
@@ -288,6 +289,7 @@ function initSocket() {
     });
 
     socket.on('reconnectFailed', (msg) => {
+        if (window.__returnDone) window.__returnDone();
         console.log('❌ Reconnect nepavyko:', msg);
         localStorage.removeItem('bancrupt_gameId');
         localStorage.removeItem('bancrupt_playerToken');
@@ -310,10 +312,14 @@ function initSocket() {
     if (state && state.gameStarted && !centerGifsStarted && gifsEnabled()) setTimeout(preloadCenterGifs, 1500);   // 🎬 GIF – tik kai tikrai žaidžiama
     updateUI(state);
     handleTurnPopup(state);
+    renderPropCardButtons();
     // 🎲 Perkrovus puslapį ar grįžus – kauliukai rodo paskutinį metimą, o ne 1 ir 1
     if (!diceThrown && state && state.gameStarted && Array.isArray(state.diceValues)) {
         const dv = state.diceValues;
-        setTimeout(() => { if (!diceThrown) { updateSingleDice('centerDice1', dv[0]); updateSingleDice('centerDice2', dv[1]); } }, 650);
+        const restore = () => { if (!diceThrown) { updateSingleDice('centerDice1', dv[0]); updateSingleDice('centerDice2', dv[1]); } };
+        diceRestored = true;
+        restore();
+        setTimeout(restore, 650);
     }
         // 💀 Bankroto langas lieka atidarytas, kol žaidėjas pats paspaudžia „Taip“ arba „Ne“.
         // Uždarom tik jei bankrotuoti nebeįmanoma (jau bankrutavęs, pasitraukęs, išmestas ar žaidimas baigtas).
@@ -3388,6 +3394,99 @@ function setTooltipContent(tooltip, html) {
     }
 }
 
+// 🏠 Savo sklypo langas: nuoma, „Statyti“ ir „Parduoti“ (atsidaro paspaudus savo langelį arba kortelę)
+function canOpenPropCard(id) {
+    const me = gameState && gameState.players ? gameState.players.find(p => p.id === playerId) : null;
+    if (!me || !gameState.gameStarted || window.__spectator || me.bankrupt || me.left || me.kicked) return false;
+    if (typeof taxiUi !== 'undefined' && taxiUi.open) return false;
+    return (me.properties || []).includes(id);
+}
+let propCardId = null;
+function openPropCard(id) {
+    if (!canOpenPropCard(id)) return;
+    const wasInfo = infoMode;
+    infoMode = true;
+    showCellInfo(id);
+    const tip = document.getElementById('cellInfoTooltip');
+    const tmp = document.createElement('div');
+    tmp.innerHTML = tip ? tip.innerHTML : '';
+    infoMode = wasInfo;
+    hideCellInfo();
+    tmp.querySelectorAll('.cell-info-close, .info-hint').forEach(e => e.remove());
+    let m = document.getElementById('propCardModal');
+    if (!m) {
+        m = document.createElement('div');
+        m.id = 'propCardModal';
+        m.innerHTML = '<div class="pc-box" role="dialog" aria-modal="true"><button type="button" class="pc-x">✕</button><div class="pc-info"></div><div class="pc-btns"></div></div>';
+        m.addEventListener('click', e => { if (e.target === m || e.target.closest('.pc-x')) closePropCard(); });
+        document.body.appendChild(m);
+    }
+    m.querySelector('.pc-info').innerHTML = tmp.innerHTML;
+    propCardId = id;
+    renderPropCardButtons();
+    m.style.display = 'flex';
+    playClickSound();
+}
+function closePropCard() {
+    propCardId = null;
+    const m = document.getElementById('propCardModal');
+    if (m) m.style.display = 'none';
+}
+function renderPropCardButtons() {
+    const m = document.getElementById('propCardModal');
+    if (!m || propCardId === null) return;
+    const id = propCardId;
+    if (!canOpenPropCard(id)) { closePropCard(); return; }
+    const me = gameState.players.find(p => p.id === playerId);
+    const field = gameState.board.find(f => f.id === id);
+    let html = '';
+    const btn = (cls, act, text, off) => `<button type="button" class="pc-btn ${cls}" data-act="${act}"${off ? ' disabled' : ''}>${text}</button>`;
+    const note = text => `<p class="pc-note">${text}</p>`;
+    if (field.type === 'property' && field.color) {
+        const street = gameState.board.filter(f => f.type === 'property' && f.color === field.color);
+        const have = street.filter(f => me.properties.includes(f.id)).length;
+        const moving = gameState.isRolling || gameState.pendingFieldPlayerId === playerId || gameState.waitingForBuy || gameState.taxiOffer || gameState.wheel;
+        const opt = isMyTurn && !moving && !me.isDebtor ? getBuildableFields().find(o => o.field.id === id) : null;
+        let why = '';
+        if (have < street.length) why = tt('cardhint.build', '🏗️ Statyti – tik turint visą gatvę. Dabar turi {have} iš {all}.').replace('{have}', have).replace('{all}', street.length);
+        else if (!isMyTurn) why = tt('cardhint.notTurn', 'Statyti galima tik savo ėjimo metu.');
+        else if (!opt) why = tt('cardhint.notNow', 'Dabar statyti negalima. Taisyklė: {rule}.').replace('{rule}', buildRuleLabel(gameState.buildRule || 2));
+        else if (opt.afford === false) why = tt('game.buildNoMoney', '💸 Nepakanka pinigų statyboms');
+        html += btn('pc-build', 'build', tt('cardhint.btnBuild', '🏗️ Statyti') + (opt && typeof opt.cost === 'number' ? ' €' + opt.cost : ''), !!why) + (why ? note(why) : '');
+    }
+    const blocked = ((me.houses || {})[id] > 0) || tradeGroupHasHouses(me, id);
+    html += btn('pc-sell', 'sell', tt('cardhint.btnSell', '💰 Parduoti bankui už €{price}').replace('{price}', Math.floor(field.cost * 0.8)), blocked);
+    if (blocked) html += note(tt('cardhint.hasHouses', 'Šioje gatvėje yra namų – pirma juos nugriauk, tada galėsi parduoti.'));
+    html += btn('pc-trade', 'trade', tt('cardhint.btnTrade', '🏪 Aukcionas ar mainai'), false);
+    const box = m.querySelector('.pc-btns');
+    if (box.__html === html) return;
+    box.__html = html;
+    box.innerHTML = html;
+    box.querySelectorAll('.pc-btn').forEach(b => b.addEventListener('click', () => {
+        const act = b.dataset.act;
+        closePropCard();
+        if (act === 'build') { socket.emit('canBuildHouse', { fieldId: id }); return; }
+        openTrading();
+        if (act === 'sell') {   // sklypas jau pažymėtas – lieka patvirtinti
+            selectedSellFields = [id];
+            showSellToBank();
+        }
+    }));
+}
+(function initPropCard() {
+    let down = null;
+    document.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY }; }, true);
+    document.addEventListener('click', e => {
+        if (!e.target.closest) return;
+        if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > 8) return;   // 3D lentos tempimas – ne paspaudimas
+        const cell = e.target.closest('#board .cell[data-id]');
+        const card = e.target.closest('#center-1 .mini-card[data-field-id]');
+        const id = card ? parseInt(card.dataset.fieldId, 10) : cell ? parseInt(cell.dataset.id, 10) : NaN;
+        if (Number.isInteger(id) && canOpenPropCard(id)) { if (card) hideMiniCardTooltip(); openPropCard(id); }
+    });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && propCardId !== null) closePropCard(); });
+})();
+
 function hideCellInfo() {
     lastHoveredField = null;
     const tooltip = document.getElementById('cellInfoTooltip');
@@ -3690,7 +3789,7 @@ function quickBotStep(state) {
 
 // ⏸️ Žaidžiant vien su botais laikmatis palaukia, kol atidarytas langas
 (function initWindowPause() {
-    const IDS = ['settingsModal', 'tradingModal', 'tradeOfferModal', 'rulesModal', 'demolishModal', 'gameStatsModal', 'statsModal', 'leadersModal', 'feedbackModal', 'bankruptModal'];
+    const IDS = ['settingsModal', 'propCardModal', 'tradingModal', 'tradeOfferModal', 'rulesModal', 'demolishModal', 'gameStatsModal', 'statsModal', 'leadersModal', 'feedbackModal', 'bankruptModal'];
     let was = false, sentAt = 0;
     const shown = id => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; };
     setInterval(() => {
@@ -4214,6 +4313,7 @@ function applyBoardView() {
 function setBoardView(v) {
     try { localStorage.setItem(BOARD_VIEW_KEY, (v === '3d' || v === '3dp') ? v : '2d'); } catch (e) {}
     if (typeof playClickSound === 'function') playClickSound();
+    if (typeof cameraEnd === 'function') cameraEnd();
     applyBoardView();
     if (v === '3dp' && !orbit.hinted) {
         orbit.hinted = true;
@@ -4942,6 +5042,7 @@ function throwSingleDice(diceId, value, opts) {
 }
 
 // Grąžina Promise, kuris išsipildo, kai kauliukai nusileidžia
+let diceRestored = false;   // paskutinis metimas parodytas grįžus į žaidimą
 let diceThrown = false;   // ar šiame puslapyje kauliukai jau buvo mesti
 function updateDiceDisplay(value1, value2) {
     diceThrown = true;
@@ -8997,6 +9098,7 @@ function cameraApply(ms) {
 }
 function cameraFollow(el, ms) {
     if (!camState.on || !el) return;
+    cameraGuard();
     const cam = getBoardCam();
     const b = camState.base;
     const r = el.getBoundingClientRect();
@@ -9033,7 +9135,13 @@ function cameraStart(cellEl, forPlayerId) {
     cameraFollow(cellEl, 650);   // priartėjimas
     return true;
 }
+// Apsauga: jei judėjimas nutrūktų, kamera pati nutolsta
+function cameraGuard() {
+    clearTimeout(camState.guard);
+    camState.guard = setTimeout(cameraEnd, 4000);
+}
 function cameraEnd() {
+    clearTimeout(camState.guard);
     if (!camState.on) return;
     camState.on = false;
     camState.k = 1; camState.tx = 0; camState.ty = 0;
@@ -9100,7 +9208,7 @@ function placeWalker(holder, pos, hopMs) {
     }
     cell.classList.add('has-walker');
     const dot = holder.firstChild;
-    const size = Math.max(isCar ? 16 : 14, Math.min(isCar ? 48 : 76, Math.min(cell.clientWidth, cell.clientHeight) * (isCar ? 0.75 : 0.92)));
+    let size = Math.max(isCar ? 16 : 14, Math.min(isCar ? 48 : 76, Math.min(cell.clientWidth, cell.clientHeight) * (isCar ? 0.75 : 0.92)));
     if (isCar) {
         dot.style.fontSize = size + 'px';
         dot.dataset.dir = taxiDirection(pos);
@@ -9115,6 +9223,10 @@ function placeWalker(holder, pos, hopMs) {
         }
         return;
     }
+    // Eina tokio paties dydžio ir toje pačioje langelio vietoje, kur ir sustos
+    const spot = pieceSpot(cell);
+    applyPieceSpot(cell, spot);
+    if (spot) size = Math.max(20, Math.min(76, spot.w, spot.h));
     dot.style.width = dot.style.height = size + 'px';
     dot.style.setProperty('--ps', size + 'px');
     if (hopMs) {
@@ -9192,7 +9304,11 @@ async function animateMovement(playerId, fromPos, toPos, waitBefore, opts = {}) 
         clearLift();
     }
     showPlayerDot(playerId, toPos);
-    if (camOn) setTimeout(cameraEnd, 250);   // 🎥 nutolsta, kai figūrėlė sustojo
+    if (camOn) {   // 🎥 pirma nutolsta, tik tada rodomas pirkimo langas ir pranešimai
+        await new Promise(r => setTimeout(r, 150));
+        cameraEnd();
+        await new Promise(r => setTimeout(r, 560));
+    }
     
     if (finalCell) {
         const playerDots = finalCell.querySelectorAll('.player-dot');
@@ -11254,16 +11370,37 @@ function updateBoard(state) {
 }         // ← 🆕 IR ŠITĄ (funkcijos pabaiga)
 
 // 🆕 Figūrėlių atnaujinimas ATSKIRAI nuo langelio turinio
+// Kur langelyje stovi figūrėlės, kad neužstotų pavadinimo ir kainos:
+// t – viršuje, b – apačioje, l / r – kairėje / dešinėje; '' – kaip anksčiau (siauri telefono langeliai)
+function pieceSpot(cell) {
+    const w = cell.clientWidth || 40, h = cell.clientHeight || 40;
+    const icon = !!cell.querySelector('.cell-bg-icon');
+    if (cell.classList.contains('corner')) return { spot: 'c', w: w * 0.9, h: h * 0.5 };
+    if (cell.closest('.row-top, .row-bottom')) {
+        if (w < 30) return null;
+        const small = h < 60;
+        return { spot: cell.closest('.row-top') || icon ? 't' : 'b', w: w * 0.9, h: h * (small ? 0.46 : 0.35) };
+    }
+    if (w / h < 1.5) return { spot: 't', w: w * 0.9, h: h * 0.46 };   // telefonas stačiai – beveik kvadratiniai
+    return { spot: cell.closest('.row-middle-left') || icon ? 'l' : 'r', w: w * 0.3, h: h * 0.94 };
+}
+function applyPieceSpot(cell, s) {
+    const v = s ? s.spot : '';
+    if ((cell.dataset.ps || '') === v) return;
+    if (v) cell.dataset.ps = v; else delete cell.dataset.ps;
+}
 function sizePiecesOnCell(cell, div, n) {
     const w = cell.clientWidth || 40, h = cell.clientHeight || 40;
+    const spot = pieceSpot(cell);
+    applyPieceSpot(cell, spot);
     const topRow = !!cell.closest('.row-top');
-    const availW = w * 0.94;
-    const availH = h * (topRow ? 0.70 : 0.84);   // virš spalvotos juostos / nuo apačios
+    const availW = spot ? spot.w : w * 0.94;
+    const availH = spot ? spot.h : h * (topRow ? 0.70 : 0.84);   // virš spalvotos juostos / nuo apačios
     let size, cols = 1, rows = 1;
     if (n <= 1) {
         const m = Math.min(w, h);
         // Viena figūrėlė siaurame (telefono) langelyje gali kiek išlįsti, kad nebūtų mažytė
-        size = m < 30 ? Math.min(Math.max(w, h) * 0.5, m * 2.2) : Math.min(availW, availH);
+        size = !spot ? Math.min(Math.max(w, h) * 0.5, m * 2.2) : Math.max(20, Math.min(availW, availH));
     } else {
         // Kelios figūrėlės – visos turi tilpti langelyje: renkamės eilučių skaičių, kuris duoda didžiausias figūrėles
         size = 0;
@@ -12217,6 +12354,7 @@ document.addEventListener('DOMContentLoaded', () => {
         }, { passive: false });
         
         cell.addEventListener('touchend', (e) => {
+            if (infoMode && canOpenPropCard(fieldId)) { hideCellInfo(); openPropCard(fieldId); return; }
             if (infoMode) {
                 setTimeout(() => hideCellInfo(), 3000);
             }
@@ -12234,8 +12372,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const dice1 = document.getElementById('centerDice1');
         const dice2 = document.getElementById('centerDice2');
         
-        if (dice1) updateSingleDice('centerDice1', 1);
-        if (dice2) updateSingleDice('centerDice2', 1);
+        if (dice1 && !diceThrown && !diceRestored) updateSingleDice('centerDice1', 1);
+        if (dice2 && !diceThrown && !diceRestored) updateSingleDice('centerDice2', 1);
     }, 500);
     
     setTimeout(initInfoResizeObserver, 800);

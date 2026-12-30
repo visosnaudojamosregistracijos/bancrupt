@@ -429,7 +429,8 @@ class Game {
             token: 'bot_' + Math.random().toString(36).substring(2),
             joinedAt: Date.now(),
             isHost: false,
-            isBot: true
+            isBot: true,
+            pendingPurchase: null
         };
 
         hidePrivatePlayerFields(bot);
@@ -1172,7 +1173,12 @@ class Game {
         if (!this.canAdjustTurnTimer()) return false;
         const emit = () => { if (this.emitFunction) this.emitFunction('gameState', this.getGameState()); };
         if (this.shouldPauseTurnTimer()) {
+            // Per pauzę atliktas veiksmas (pvz., mainai) – uždarius langą laikas bus atnaujintas, kaip ir visada po veiksmo
+            if (isAction && actorId === this.currentTurn) this.pauseHadAction = true;
             if (!this.turnPausedAt) {
+                // ⏸️ Vien langas (nustatymai, taisyklės…) – įsimenam, kiek laiko buvo likę, ir vėliau tęsiam nuo ten
+                this.pauseLeftMs = this.windowPauseActive() && this.turnTimerEndTime ? Math.max(1500, this.turnTimerEndTime - Date.now()) : null;
+                this.pauseHadAction = !!(isAction && actorId === this.currentTurn);
                 this.clearTurnTimer();
                 this.turnPausedAt = Date.now();
                 emit();
@@ -1184,7 +1190,9 @@ class Game {
             // pauzės laikas į 3 min ribą neskaičiuojamas
             this.turnPhaseStart = (this.turnPhaseStart || Date.now()) + (Date.now() - this.turnPausedAt);
             this.turnPausedAt = null;
-            this.touchTurnTimer(true);
+            if (this.pauseLeftMs && !this.pauseHadAction) this.armTurnTimer(this.pauseLeftMs);
+            else this.touchTurnTimer(true);
+            this.pauseLeftMs = null;
             emit();
             return true;
         }
@@ -2977,7 +2985,7 @@ this.addMessageKey('game.paidJailFine', {
         return { error: L('srv.game.nepakanka_pinigu') };
     }
 
-    const wasPendingPurchase = player.pendingPurchase !== null;
+    const wasPendingPurchase = !!player.pendingPurchase;   // botams šio lauko iš pradžių nėra – „undefined“ nėra atidėtas pirkimas
 
     player.money -= field.cost;
     player.properties.push(field.id);
@@ -3082,7 +3090,7 @@ this.addMessageKey('game.paidJailFine', {
         const field = this.board[player.position];
         this.waitingForBuy = false;
 
-        const wasPendingPurchase = player.pendingPurchase !== null;
+        const wasPendingPurchase = !!player.pendingPurchase;   // botams šio lauko iš pradžių nėra – „undefined“ nėra atidėtas pirkimas
 
         player.pendingPurchase = null;
         console.log(`❌ ${player.name}: pendingPurchase išvalytas (${isTimeout ? 'timeout' : 'atsisakė'})`);
