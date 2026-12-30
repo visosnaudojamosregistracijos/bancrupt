@@ -10661,6 +10661,8 @@ function updateUI(state) {
             miniCardsContainer.innerHTML = tf('cli.neturi_korteliu_2');
         }
         
+        if (typeof stalasUpdate === 'function') stalasUpdate(state);   // 🟢 naujas vidurys: kur stovi, sklypų vėduoklė
+        
         if (oldMoney !== newMoney) {
             setTimeout(() => {
                 animateMoney(document.querySelector('#myInfo .player-money'), oldMoney, newMoney, 800);
@@ -11968,6 +11970,8 @@ function setTheme(theme) {
         const icon = document.getElementById('themeIcon');
         if (icon) icon.textContent = '☀️';
     }
+    
+    if (typeof applyStalas === 'function') applyStalas();   // 🟢 naujas lentos vidurys – tik su šviesia tema
     
     // Išsaugom
     localStorage.setItem('bancrupt_theme', theme);
@@ -13502,6 +13506,9 @@ function renderSettingsModal() {
     h += `<section class="st-sec"><h3>${escapeHtml(tt('settings.look', '🎨 Vaizdas'))}</h3>`;
     h += stRow(tt('settings.theme', 'Tema'),
         stSeg([['light', tt('html.themeLight', '☀️ Šviesus')], ['dark', tt('html.themeDark', '🌙 Tamsus')], ['neon', tt('html.themeNeon', '🌌 Neonas')]], theme, 'stSetTheme'));
+    if (typeof stalasPref === 'function') h += stRow(tt('settings.middle', 'Lentos vidurys'),
+        stSeg([['naujas', tt('settings.middleNew', 'Naujas')], ['senas', tt('settings.middleOld', 'Senas')]], stalasPref() ? 'naujas' : 'senas', 'stSetBoardMiddle'),
+        theme === 'light' ? '' : tt('settings.middleHint', 'Naujas veikia su šviesia tema'));
     h += stRow(tt('settings.board', 'Lentos vaizdas'),
         stSeg([['2d', '2D'], ['3d', '3D'], ['3dp', '3D+']], getBoardView(), 'stSetView') +
         `<button type="button" class="st-mini" onclick="stResetView()" title="${escapeHtml(tt('game.viewReset', 'Atstatyti vaizdą'))}">⟲</button>`);

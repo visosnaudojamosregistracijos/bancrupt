@@ -1,0 +1,160 @@
+/* ============================================================
+   🟢 NAUJAS LENTOS VIDURYS (body.stalas, jungia stalas.js)
+   Lenta, langeliai ir šoninis meniu – kaip buvę (style.css).
+   Matai cqw / cqh – procentai nuo lentos vidurio, todėl tinka visiems ekranams.
+   ============================================================ */
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-600-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fonts/barlow-condensed-latin-ext-700-normal.woff2) format("woff2");unicode-range:U+0100-02BA,U+1E00-1E9F}
+@font-face{font-family:"Alfa Slab One";font-weight:400;font-display:swap;src:url(fonts/alfa-slab-one-latin-400-normal.woff2) format("woff2");unicode-range:U+0000-00FF}
+@font-face{font-family:"Alfa Slab One";font-weight:400;font-display:swap;src:url(fonts/alfa-slab-one-latin-ext-400-normal.woff2) format("woff2");unicode-range:U+0100-02BA}
+
+#stTabs, #stTurnPos { display: none; }
+body.stalas { --st-font: "Barlow Condensed", "Arial Narrow", "Roboto Condensed", "Segoe UI", sans-serif; --st-ink: #2a2621; --st-paper: #f1e6cf; --st-gold: #e0a93a; }
+
+/* --- Išdėstymas: žaidėjai | pavadinimas, kauliukai, mygtukai | kieno eilė, mano sklypai --- */
+body.stalas #board .row-middle-center {
+    container-type: size; position: relative; display: grid !important; order: 0;
+    grid-template-columns: 27% minmax(0, 1fr) 27% !important; grid-template-rows: 50% minmax(0, 1fr) auto !important;
+    gap: 0 2.2% !important; padding: 0 !important; background: none; font-family: var(--st-font);
+}
+body.stalas #board .center-row { display: contents !important; }
+body.stalas #board .center-cell {
+    background: none; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border: 0 !important; border-radius: 0 !important;
+    box-shadow: none !important; padding: 0 !important; overflow: visible; color: var(--st-ink); min-width: 0; min-height: 0; order: 0 !important;
+}
+body.stalas #board .center-cell:hover { transform: none; }
+body.stalas #board .center-cell > h4 { display: none !important; }
+body.stalas #board #center-4 { grid-area: 1 / 1 / 2 / 2; margin: 3cqh 0 0 2cqw; }
+body.stalas #board #stTabs { grid-area: 3 / 1 / 4 / 2; margin: 0 0 3cqh 2cqw; }
+body.stalas #board #center-2 { grid-area: 1 / 2 / 4 / 3; margin: 2cqh 0 3cqh; }
+body.stalas #board #center-5 { grid-area: 1 / 3 / 2 / 4; margin: 3cqh 2cqw 0 0; }
+body.stalas #board #center-1 { grid-area: 2 / 3 / 4 / 4; margin: 0 2cqw 3cqh 0; z-index: 2; justify-content: flex-end; }
+
+/* --- Žaidėjai --- */
+body.stalas #board #playersList { flex: 1 1 0; min-height: 0; max-height: none !important; padding: 3px !important; background: none; box-shadow: none; border: 0; justify-content: flex-start; align-content: flex-start; overflow: visible; }
+body.stalas #board .player-item { background: var(--st-paper) url(images/stalas/grudas.png); border: 0; border-radius: 6px; box-shadow: 0 3px 7px rgba(0,0,0,.35); color: var(--st-ink); font-family: var(--st-font); margin-bottom: 0; }
+body.stalas #board .player-item:hover { transform: none; }
+body.stalas #board .player-item.active { box-shadow: 0 0 0 3px var(--st-gold), 0 3px 7px rgba(0,0,0,.35); }
+body.stalas #board .player-item .pname { font-weight: 700; color: var(--st-ink); }
+body.stalas #board .player-item .pmoney { font-weight: 600; color: var(--st-ink); text-shadow: none; }
+
+/* --- Pavadinimas, kauliukai, mygtukai --- */
+body.stalas #board #center-2 { justify-content: space-between; align-items: center; gap: 0; --dice-size: min(9.5cqw, 17cqh); }
+body.stalas #board #center-2::before { content: 'BANCRUPT'; flex: none; font: 400 min(5.2cqw, 12cqh)/1.15 "Alfa Slab One", Georgia, serif; color: var(--st-paper); text-shadow: 0 .028em 0 #b98b2c, 0 .055em 0 #8a641b, 0 .11em .16em rgba(0,0,0,.45); }
+body.stalas #board #center-2 .dice-container { margin: auto 0 !important; gap: 5cqw; }
+body.stalas #board #center-2 .control-buttons { flex: none !important; display: flex; flex-direction: row !important; justify-content: center; align-items: stretch; gap: 1.2cqw !important; width: 100%; min-height: 0 !important; max-height: none !important; padding: 0 !important; margin: 0; }
+body.stalas #board #rollBtn, body.stalas #board #tradeBtn, body.stalas #board #buildBtn, body.stalas #board #jailBtn {
+    font-family: var(--st-font) !important; font-weight: 700; text-shadow: none; border: 0 !important; border-radius: 8px !important; color: var(--st-ink) !important; white-space: nowrap; overflow: hidden;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,.35), inset 0 -3px 0 rgba(0,0,0,.22), 0 4px 8px rgba(0,0,0,.35);
+}
+body.stalas #board #rollBtn, body.stalas #board #buildBtn { background: var(--st-gold); }
+body.stalas #board #tradeBtn, body.stalas #board #jailBtn { background: var(--st-paper); }
+body.stalas #board #center-2 .control-buttons button { flex: 0 1 auto !important; height: clamp(34px, 9.4cqh, 58px); padding: 0 1.8cqw !important; font-size: clamp(15px, 4.2cqh, 26px) !important; }
+body.stalas #board #center-2 #buildBtn, body.stalas #board #center-2 #jailBtn { width: auto !important; min-height: clamp(30px, 7.5cqh, 46px); padding: 0 1.8cqw !important; margin: 1cqh 0 !important; font-size: clamp(14px, 3.4cqh, 21px) !important; }
+body.stalas #board #center-2 .ctrl-settings-btn { filter: grayscale(1) brightness(0) invert(.93); }
+
+/* --- Kieno eilė --- */
+body.stalas #board #center-5 { position: static; }
+body.stalas #board #turnIndicator {
+    flex: none !important; display: block !important; text-align: left !important; padding: min(2.6cqh, 18px) min(1.7cqw, 20px) !important; margin: 0 !important; border: 0 !important; border-radius: 6px !important;
+    background: var(--st-paper) url(images/stalas/grudas.png) !important; box-shadow: 0 3px 7px rgba(0,0,0,.35) !important; transform: rotate(1.2deg); font: 600 clamp(13px, 3cqh, 19px)/1.2 var(--st-font) !important; color: var(--st-ink);
+}
+body.stalas #board #turnIndicator > div { margin: 0 !important; padding: 0 !important; border: 0 !important; font: inherit !important; color: var(--st-ink) !important; }
+body.stalas #board #turnIndicator br { display: none; }
+body.stalas #board #turnIndicatorName { display: block; font: 400 clamp(18px, 5.4cqh, 34px)/1.15 "Alfa Slab One", "Barlow Condensed", Georgia, serif !important; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+body.stalas #board #turnIndicatorNext { font: inherit !important; font-weight: 700 !important; }
+body.stalas #board #stTurnPos { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* --- Pranešimai: juostelė tarp pavadinimo ir kauliukų; klausimas „Pirkti / Atsisakyti“ – viduryje --- */
+body.stalas #board #cellActionInfo, body.stalas #board #buyCard, body.stalas #board #buyChoice {
+    inset: auto !important; left: 50% !important; transform: translate(-50%, 0); background: none !important; border-radius: 0 !important; padding: 0 !important; z-index: 40 !important; animation: none !important;
+}
+body.stalas #board #cellActionInfo, body.stalas #board #buyCard { top: 18cqh !important; width: 40cqw; pointer-events: none; }
+body.stalas #board #cellActionInfo .cell-action-box { max-width: 100%; }
+body.stalas #board #buyCardBox { max-width: 100% !important; width: auto !important; min-width: 26cqw; display: grid; grid-template-columns: 34px auto auto; gap: 0 12px; align-items: center; padding: 8px 14px !important; transform: none !important; font-family: var(--st-font); }
+body.stalas #board #buyCardHeader { grid-column: 2 / 4; margin: 0 !important; padding: 0 !important; border: 0 !important; text-align: left !important; font-size: 14px !important; }
+body.stalas #board #buyCardColor { grid-column: 1; grid-row: 1 / 4; height: 100% !important; min-height: 46px; margin: 0 !important; }
+body.stalas #board #buyCardName { grid-column: 2; margin: 0 !important; text-align: left !important; font-size: 19px !important; }
+body.stalas #board #buyCardPrice { grid-column: 3; margin: 0 !important; font-size: 19px !important; }
+body.stalas #board #buyCardInfo { display: none; }
+body.stalas #board #buyCardPlayer { grid-column: 2 / 4; text-align: left !important; font-size: 14px !important; }
+body.stalas #board #buyChoice { top: 24cqh !important; width: max-content; max-width: 60cqw; }
+body.stalas #board #buyChoice { align-items: flex-start !important; }
+body.stalas #board #buyChoice .buy-choice-box { max-width: none; width: auto; font-family: var(--st-font); box-shadow: 0 10px 30px rgba(0,0,0,.55); }
+
+/* „Dabar eina“ jau parašyta kortelėje dešinėje – antrą kartą viduryje nerodom */
+body.stalas #board #cellActionInfo.cell5-turn { display: none !important; }
+
+/* --- Mano sklypai (vėduokle) --- */
+body.stalas #board #center-1::before { content: attr(data-st-title); flex: none; font: 700 clamp(14px, 3.5cqh, 22px)/1.2 var(--st-font); color: var(--st-paper); margin-bottom: 1.6cqh; }
+body.stalas #board #myInfo { flex: none; min-height: 0; overflow: visible; align-items: flex-start; color: var(--st-paper) !important; font-family: var(--st-font); font-size: clamp(12px, 2.8cqh, 17px) !important; margin-bottom: .8cqh; }
+body.stalas #board #myInfo > .player-money, body.stalas #board #myInfo > .player-money + div, body.stalas #board #myInfo > .player-money + div + div { display: none; }
+body.stalas #board #myInfo .myinfo-name-row > :not(.myinfo-demolish-slot) { display: none !important; }
+body.stalas #board #myInfo > div:not(.myinfo-name-row) { background: var(--st-paper); border-radius: 6px; padding: 2px 8px; }
+body.stalas #board #center-1 > .mini-cards-container { --cw: min(8.2cqw, 16cqh, 96px); flex: none; display: flex; flex-wrap: nowrap; justify-content: flex-start; gap: 0; height: calc(var(--cw) * 1.5); margin: 0; padding: 0; overflow: visible; color: var(--st-paper); font-size: clamp(13px, 2.8cqh, 17px); }
+body.stalas #board #center-1 .mini-cards-container .mini-cards-container { display: contents; }
+body.stalas #board #center-1 .mini-card { flex: 0 0 var(--cw); width: var(--cw); height: calc(var(--cw) * 1.36); border: 0; border-radius: 5px; background: #f8f0de; box-shadow: 0 4px 9px rgba(0,0,0,.4); transform: rotate(var(--r, 0deg)); }
+body.stalas #board #center-1 .mini-card + .mini-card { margin-left: min(calc(var(--cw) * -.28), calc((100% - var(--n) * var(--cw)) / (var(--n) - 1))); }
+body.stalas #board #center-1 .mini-card:hover { transform: translateY(-8px) scale(1.12); z-index: 10; }
+body.stalas #board #center-1 .mini-card-color { height: 26%; border: 0; box-shadow: none; }
+body.stalas #board #center-1 .mini-card-body { background: none; text-align: left; padding: 6% 4% 6% 8%; }
+body.stalas #board #center-1 .mini-card-name { font: 700 calc(var(--cw) * .17)/1.05 var(--st-font); color: var(--st-ink); padding: 0; }
+body.stalas #board #center-1 .mini-card-info { font: 600 calc(var(--cw) * .14)/1 var(--st-font); color: #5b5146; border: 0; padding: 0; }
+body.stalas #board #center-1 .mini-card-houses { font-size: calc(var(--cw) * .15); bottom: 22%; }
+
+body.stalas #board #center-1 .mini-cards-container > :not(.mini-card):not(.mini-cards-container) { font-size: inherit !important; color: var(--st-paper) !important; opacity: .85; text-align: left !important; width: auto !important; padding: 0 !important; margin: 0 !important; }
+
+/* --- Pokalbiai ir žurnalas --- */
+body.stalas #board #stTabs { display: flex; gap: .9cqw; }
+#stTabs button { position: relative; flex: 1 1 0; min-width: 0; height: clamp(32px, 7.8cqh, 50px); padding: 0 4px; border: 1px solid #9fc0ae; border-radius: 8px; background: #184636; color: #f1e6cf; font: 600 clamp(14px, 3.2cqh, 20px)/1 var(--st-font); cursor: pointer; }
+#stTabs button:hover { background: #205843; }
+#stTabs button.on { background: #f1e6cf; border-color: #f1e6cf; color: #2a2621; }
+#stTabs button.new::after { content: ''; position: absolute; top: -5px; right: -5px; width: 12px; height: 12px; border-radius: 50%; background: #d2402a; border: 2px solid #f1e6cf; }
+body.stalas #board #center-3, body.stalas #board #center-6 { display: none; position: absolute; left: 2cqw; bottom: 14cqh; width: 27cqw; height: 44cqh; z-index: 45; background: var(--st-paper) url(images/stalas/grudas.png); border-radius: 6px !important; box-shadow: 0 8px 22px rgba(0,0,0,.5) !important; padding: 8px !important; }
+body.stalas.st-chat #board #center-3, body.stalas.st-journal #board #center-6 { display: flex; }
+
+/* --- Telefonas gulsčias --- */
+body.stalas.cmp-landscape #board #center-3, body.stalas.cmp-landscape #board #center-6 { top: 3cqh; bottom: 17cqh; height: auto; width: 46cqw; }
+body.stalas.cmp #board #center-2 { padding-top: calc(27px / var(--c-zoom, 1)) !important; margin-top: 0; --c-dice: min(9cqw, 20cqh); }
+body.stalas.cmp #board #center-2 .control-buttons button { height: calc(38px / var(--c-zoom, 1)); padding: 0 calc(12px / var(--c-zoom, 1)) !important; font-size: calc(16px / var(--c-zoom, 1)) !important; border-radius: calc(8px / var(--c-zoom, 1)) !important; }
+body.stalas.cmp #stTabs button { height: calc(32px / var(--c-zoom, 1)); font-size: calc(13px / var(--c-zoom, 1)); }
+body.stalas.cmp #board #center-2 #buildBtn, body.stalas.cmp #board #center-2 #jailBtn { height: calc(30px / var(--c-zoom, 1)); min-height: 0; padding: 0 calc(10px / var(--c-zoom, 1)) !important; font-size: calc(13px / var(--c-zoom, 1)) !important; line-height: 1 !important; }
+body.stalas.cmp #board #buyChoice .choice-btn { min-height: calc(40px / var(--c-zoom, 1)); min-width: calc(92px / var(--c-zoom, 1)); padding: 0 calc(8px / var(--c-zoom, 1)) !important; font-size: calc(14px / var(--c-zoom, 1)) !important; }
+body.stalas.cmp #board #buyChoice .buy-choice-body p { font-size: calc(13px / var(--c-zoom, 1)) !important; margin: calc(2px / var(--c-zoom, 1)) 0 !important; }
+body.stalas.cmp #board #buyChoice .buy-choice-body p:first-child { font-size: calc(17px / var(--c-zoom, 1)) !important; }
+body.stalas.cmp #board #buyChoice .buy-choice-header { font-size: calc(11px / var(--c-zoom, 1)) !important; }
+body.stalas.cmp.cmp-jshort #board #center-2 #jailBtn { font-size: 0 !important; }
+body.stalas #board #buyChoice .buy-choice-body strong { font-size: inherit !important; }
+body.stalas.cmp-landscape #board #center-2::before { position: absolute; top: calc(3px / var(--c-zoom, 1)); font-size: min(3.3cqw, 9cqh); line-height: calc(28px / var(--c-zoom, 1)); }
+body.stalas.cmp-landscape #board #center-2:has(#jailBtn:not([style*="none"]))::before { display: none; }
+
+body.stalas.cmp-landscape #board #turnIndicator { font-size: calc(11.5px / var(--c-zoom, 1)) !important; padding: calc(6px / var(--c-zoom, 1)) calc(9px / var(--c-zoom, 1)) !important; }
+body.stalas.cmp-landscape #board #turnIndicatorName { font-size: calc(17px / var(--c-zoom, 1)) !important; }
+body.stalas.cmp-landscape #board #center-1::before, body.stalas.cmp-landscape #board #center-1 > .mini-cards-container { font-size: calc(12.5px / var(--c-zoom, 1)); }
+body.stalas.cmp-landscape #board #cellActionInfo, body.stalas.cmp-landscape #board #buyCard { top: 16cqh !important; width: 43cqw; }
+
+body.stalas.cmp-landscape #board #buyChoice { top: 13cqh !important; }
+
+/* --- Telefonas ir planšetė stačiai --- */
+body.stalas.cmp-portrait #board .row-middle-center { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; grid-template-rows: 25% minmax(0, 1fr) 22% auto !important; gap: 0 3cqw !important; }
+body.stalas.cmp-portrait #board #center-4 { grid-area: 1 / 1; margin: 1.6cqh 0 0 3cqw; }
+body.stalas.cmp-portrait #board #center-5 { grid-area: 1 / 2; margin: 1.6cqh 3cqw 0 0; }
+body.stalas.cmp-portrait #board #center-2 { grid-area: 2 / 1 / 3 / 3; margin: 0 3cqw 1cqh; --c-dice: min(24cqw, 14cqh); }
+body.stalas.cmp-portrait #board #center-1 { grid-area: 3 / 1 / 4 / 3; margin: 0 3cqw 1cqh; }
+body.stalas.cmp-portrait #board #stTabs { grid-area: 4 / 1 / 5 / 3; margin: 0 3cqw 1.6cqh; gap: 3cqw; }
+/* ☰ dešinėje, kad atidarytas šoninis meniu jo neuždengtų (juo meniu ir uždaromas) */
+body.stalas.cmp-portrait #board #ctrlMenuBtn { left: auto; right: calc(76px / var(--c-zoom, 1)); }
+body.stalas.cmp-portrait #board #center-2::before { font-size: min(12cqw, 8cqh); }
+body.stalas.cmp-portrait #board #center-2 .control-buttons button { flex: 1 1 0 !important; height: calc(46px / var(--c-zoom, 1)); }
+body.stalas.cmp-portrait #board #cellActionInfo .cell-action-box, body.stalas.cmp-portrait #board #buyCardBox { width: 100% !important; box-sizing: border-box; }
+body.stalas.cmp-portrait #board #center-2:has(#jailBtn:not([style*="none"]))::before, body.stalas.cmp-portrait #board #center-2:has(#buildBtn:not([style*="none"]))::before { display: none; }
+body.stalas.cmp-portrait #board #center-2 .dice-container { gap: 12cqw !important; }
+body.stalas.cmp-portrait #board #turnIndicator { font-size: 17px !important; padding: 12px 14px !important; }
+body.stalas.cmp-portrait #board #turnIndicatorName { font-size: 30px !important; }
+body.stalas.cmp-portrait #board #cellActionInfo, body.stalas.cmp-portrait #board #buyCard { top: 30.5cqh !important; width: 84cqw; }
+body.stalas.cmp-portrait #board #buyChoice { top: 36cqh !important; max-width: 90cqw; }
+body.stalas.cmp-portrait #board #center-1 > .mini-cards-container { --cw: min(18cqw, 9cqh); }
+body.stalas.cmp-portrait #board #center-1::before { font-size: 19px; }
+body.stalas.cmp-portrait #board #center-3, body.stalas.cmp-portrait #board #center-6 { left: 3cqw; right: 3cqw; top: 1.6cqh; bottom: 11cqh; width: auto; height: auto; }
