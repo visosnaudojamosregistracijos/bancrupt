@@ -578,7 +578,7 @@ try {
                 if (result.rollResult.dice && result.rollResult.player) {
                     const rollMsg = L('srv.game.rolled', { player: result.rollResult.player.name, d1: result.rollResult.dice[0], d2: result.rollResult.dice[1], total: result.rollResult.total });
                     io.to(gameId).emit('message', rollMsg);
-                    if (result.rollResult.jailOut) io.to(gameId).emit('message', result.rollResult.jailOut);
+                    currentGame.takeRollNotes(result.rollResult).forEach(m => io.to(gameId).emit('message', m));
                 }
                 
                 // 🆕 Jei reikia processField – apdorojam po animacijos
@@ -611,6 +611,8 @@ try {
                             
                             if (processResult.message) {
                                 io.to(gameId).emit('message', processResult.message);
+                            } else if (processResult.messageKey === 'game.doubleRollAgain') {
+                                io.to(gameId).emit('message', { key: processResult.messageKey, data: processResult.messageData || {} });
                             }
                             
                             // 🆕 Jei botas gali pirkti – nusprendžia
@@ -1293,7 +1295,7 @@ io.on('connection', (socket) => {
             if (result.dice && result.player) {
                 const rollMsg = L('srv.game.rolled', { player: result.player.name, d1: result.dice[0], d2: result.dice[1], total: result.total });
                 io.to(socket.gameId).emit('message', rollMsg);
-                if (result.jailOut) io.to(socket.gameId).emit('message', result.jailOut);
+                game.takeRollNotes(result).forEach(m => io.to(socket.gameId).emit('message', m));
             }
             
             // 🆕 Jei NE needsProcessField (3 dubliai, kalėjimas) – siunčiam pranešimą IŠKART

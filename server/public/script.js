@@ -1051,6 +1051,7 @@ function applyBoardSettings(s) {
         const text = getTranslatedMessage(msg.key, msg.data || {});
         // Pirkimą į žurnalą jau įrašė „buyConfirmed“ – antros eilutės nereikia
         if (!((msg.key === 'game.boughtProperty' || msg.key === 'game.boughtCanRoll') && Date.now() - lastBuyJournalAt < 4000)) addJournal(text);
+        if (msg.key === 'game.passedStart') return;   // 🏁 animaciją paleidžia pati figūrėlė, pravažiuodama START
         showKeyPopup(msg.key, msg.data, text);
         try {
             if (msg.key === 'game.passedStart' || msg.key === 'game.landedOnStart') fxStart3(0, msg.data && msg.data.bonus);
@@ -1152,7 +1153,7 @@ function applyBoardSettings(s) {
     
     // 🎲 Metimas ir išėjimas iš kalėjimo į žurnalą rašomi iškart: pirma metimas, o tik po to – kas atsitiko langelyje
     const isRoll = typeof msg === 'string' && /\b[1-6]\+[1-6]=\d{1,2}\b/.test(msg);
-    const isJailOut = msg && typeof msg === 'object' && (msg.key === 'game.leftJail' || msg.key === 'game.paidJailFine' || msg.key === 'game.testRoll');
+    const isJailOut = msg && typeof msg === 'object' && (msg.key === 'game.leftJail' || msg.key === 'game.paidJailFine' || msg.key === 'game.testRoll' || msg.key === 'game.passedStart');
     if (isRoll || isJailOut) { processMsg(); return; }
 
     // 🆕 Jei animacija vyksta – laukiam, kol baigsis
@@ -10865,6 +10866,7 @@ function updateUI(state) {
         // „Griauti“ mygtukas gyvena vardo eilutėje – prieš perpiešimą jį išsaugom
         const demolishEl = document.getElementById('demolishBtn');
         if (demolishEl && demolishEl.parentNode) demolishEl.parentNode.removeChild(demolishEl);
+        document.getElementById('myInfo').removeAttribute('data-i18n');   // kad vertimų atnaujinimas nebegrąžintų „Laukiama…“
         document.getElementById('myInfo').innerHTML = `
     <div class="myinfo-name-row" style="display:flex; align-items:center; gap:8px; width:100%; justify-content:center;">
         <div class="player-color" style="background:${me.color}; width:20px; height:20px; border-radius:50%; border:2px solid #3d2b1f; flex-shrink:0;"></div>

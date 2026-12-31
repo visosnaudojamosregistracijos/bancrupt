@@ -1299,7 +1299,7 @@ class Game {
             if (this.doubleRoll && !player.inJail && !player.bankrupt) {
                 this.isRolling = false;
                 this.startTurnTimer();
-                this.addMessageKey('game.doubleRollAgain', { player: player.name });
+                this.announceDouble(player);
             } else {
                 this.endTurn();
             }
@@ -1426,7 +1426,7 @@ class Game {
         const passedStart = to !== 0 && to < from;
         if (passedStart) {
             player.money += C.START_BONUS;
-            this.addMessageKey('game.passedStart', { player: player.name, bonus: C.START_BONUS });
+            this.startNote = { key: 'game.passedStart', data: { player: player.name, bonus: C.START_BONUS } };   // 🏁 į žurnalą – iškart po metimo
         }
         player.position = to;
         this.lastActivity = Date.now();
@@ -1442,6 +1442,7 @@ class Game {
                 playerId, playerName: player.name, from, to, steps, cost,
                 passedStart, fieldName: this.board[to].name
             });
+            this.takeRollNotes(null).forEach(m => this.emitFunction('message', m));
             this.emitFunction('gameState', this.getGameState());
         }
         setTimeout(() => this.finishTaxiRide(playerId), rideMs);
@@ -1494,7 +1495,7 @@ class Game {
         if (this.doubleRoll && !player.inJail && this.currentTurn === playerId) {
             this.isRolling = false;
             this.startTurnTimer();
-            this.addMessageKey('game.doubleRollAgain', { player: player.name });
+            this.announceDouble(player);
         } else if (this.currentTurn === playerId) {
             this.endTurn();
         }
@@ -1640,7 +1641,7 @@ class Game {
         } else if (this.doubleRoll && !player.inJail && this.currentTurn === playerId) {
             this.isRolling = false;
             this.startTurnTimer();
-            this.addMessageKey('game.doubleRollAgain', { player: player.name });
+            this.announceDouble(player);
         } else if (this.currentTurn === playerId) {
             this.endTurn();
         }
@@ -1743,6 +1744,7 @@ class Game {
         if (result.dice && currentPlayer) {
             const rollMsg = L('srv.game.rolled_afk', { player: currentPlayer.name, d1: result.dice[0], d2: result.dice[1], total: result.total });
             this.emitFunction('message', rollMsg);
+            this.takeRollNotes(result).forEach(m => this.emitFunction('message', m));
         }
     }
 
@@ -2265,6 +2267,7 @@ class Game {
         this.landingPos = null;
         player.buildLock = null;   // 🔒 pajudėjo iš vietos – statybų užraktas nebegalioja
 
+        this.startNote = null;
         this.isRolling = true;
         this.rollSeq = (this.rollSeq || 0) + 1;   // kiekvienas metimas turi savo numerį (AFK apsaugai)
         this.currentPlayerId = playerId;
@@ -2327,10 +2330,7 @@ class Game {
         // Pravažiavus START – €200; sustojus tiksliai ant START bus €300 (processField), be papildomų €200
         if (newPosition < player.position && newPosition !== 0) {
             player.money += C.START_BONUS;
-            this.addMessageKey('game.passedStart', {
-                player: player.name,
-                bonus: C.START_BONUS
-            });
+            this.startNote = { key: 'game.passedStart', data: { player: player.name, bonus: C.START_BONUS } };   // 🏁 į žurnalą – iškart po metimo
         }
 
         player.position = newPosition;
@@ -2428,10 +2428,7 @@ this.addMessageKey('game.paidJailFine', {
         // Pravažiavus START – €200; sustojus tiksliai ant START bus €300 (processField), be papildomų €200
         if (newPosition < player.position && newPosition !== 0) {
             player.money += C.START_BONUS;
-            this.addMessageKey('game.passedStart', {
-                player: player.name,
-                bonus: C.START_BONUS
-            });
+            this.startNote = { key: 'game.passedStart', data: { player: player.name, bonus: C.START_BONUS } };   // 🏁 į žurnalą – iškart po metimo
         }
 
         player.position = newPosition;
@@ -3054,7 +3051,7 @@ this.addMessageKey('game.paidJailFine', {
         this.isRolling = false;
         this.startTurnTimer();   // ✅ dublis – meta dar kartą, laikmatis iš naujo
 
-        this.addMessageKey('game.doubleRollAgain', { player: player.name });
+        this.announceDouble(player);
         return {
             success: true,
             messageKey: 'game.boughtProperty',
@@ -3131,7 +3128,7 @@ this.addMessageKey('game.paidJailFine', {
             // ✅ Paleisti turn timer iš naujo – žaidėjas turi dar kartą mesti
             this.startTurnTimer();
 
-            this.addMessageKey('game.doubleRollAgain', { player: player.name });
+            this.announceDouble(player);
 
             if (this.emitFunction) {
                 this.emitFunction('gameState', this.getGameState());
@@ -3526,6 +3523,22 @@ this.addMessageKey('game.paidJailFine', {
         this.lastMessageKey = null;
         this.lastMessageData = null;
         console.log('📢', message);
+    }
+
+    // Ką parašyti žurnale iškart po metimo: išėjo iš kalėjimo, pravažiavo START
+    takeRollNotes(rollResult) {
+        const notes = [];
+        if (rollResult && rollResult.jailOut) notes.push(rollResult.jailOut);
+        if (this.startNote) notes.push(this.startNote);
+        this.startNote = null;
+        return notes;
+    }
+
+    // 🎲 Dublis – visi žurnale mato, kodėl žaidėjas meta dar kartą (ir nusipirkus, atsisakius, po taksi, rato ar statybų)
+    announceDouble(player) {
+        const data = { player: player.name };
+        this.addMessageKey('game.doubleRollAgain', data);
+        if (this.emitFunction) this.emitFunction('message', { key: 'game.doubleRollAgain', data });
     }
 
     addMessageKey(key, data = {}) {
