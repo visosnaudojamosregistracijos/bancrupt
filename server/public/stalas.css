@@ -363,3 +363,7 @@ body.cmp-narrow #board :is(.row-top, .row-bottom) .hs-hotel { width: 104%; }
 #board .hs-new { animation: hsNew .75s cubic-bezier(.3,1.4,.5,1) both; }
 @keyframes hsNew { from { transform: translateY(-26px) scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #board .hs-new { animation: none; } }
+
+/* iPhone priartina puslapį, kai paliečiamas laukelis su mažesnėmis nei 16px raidėmis, ir dalis lentos lieka už krašto */
+@media (pointer: coarse) { select, input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), textarea { font-size: 16px !important; } }
+@media (pointer: coarse) { .lang-select { width: 78px !important; min-width: 0 !important; text-overflow: clip; } }

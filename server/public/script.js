@@ -2243,6 +2243,7 @@ function addBot() {
 }
 
 function startGame() {
+    autoFullscreen('start');
     playClickSound();
     socket.emit('startGame');
 }
@@ -3771,6 +3772,7 @@ let quickBotPending = false, quickBotTimer = null;
 function quickBotGame() {
     if (quickBotPending) return;
     if (!isConnected) { alert(tf('cli.nera_rysio_su_serveriu_2')); playErrorSound(); return; }
+    autoFullscreen('start');
     let name = '', userId = null;
     try {
         const u = JSON.parse(localStorage.getItem('bancrupt_user') || 'null');
@@ -4629,9 +4631,30 @@ async function toggleFullscreen(force) {
     if (typeof playClickSound === 'function') playClickSound();
     const want = typeof force === 'boolean' ? force : !fsElement();
     fsByRotate = false;
+    try { localStorage.setItem('bancrupt_autoFs', want ? 'on' : 'off'); } catch (e) {}   // žaidėjo pasirinkimas įsimenamas
     try { if (want) await fsEnter(); else await fsExit(); } catch (e) { /* naršyklė neleido */ }
     updateFsUi();
 }
+// ⛶ Android telefone ir planšetėje visas ekranas įsijungia pats: paspaudus „Pradėti“, „Žaisti prieš botą“
+// arba pirmą kartą palietus lentą (prisijungusiems prie kito stalo ir perkrovus puslapį).
+// Tik kartą per žaidimą; jei žaidėjas pats išjungė ⛶ mygtuku – daugiau nebejungiam.
+let autoFsGame = null;
+function autoFullscreen(key) {
+    if (!/Android/i.test(navigator.userAgent) || !fsSupported()) return;
+    if (autoFsGame === key) return;
+    try { if (localStorage.getItem('bancrupt_autoFs') === 'off') return; } catch (e) {}
+    autoFsGame = key;
+    if (fsElement()) return;
+    fsEnter().then(updateFsUi).catch(() => {});
+}
+document.addEventListener('click', (e) => {
+    if (typeof gameState === 'undefined' || !gameState || !gameState.gameStarted || !isGameScreenVisible()) return;
+    if (e.target && e.target.closest && e.target.closest('#ctrlFsBtn, #settingsModal, #rotateBtn, #rotateHint')) return;
+    // Jei įjungta pradedant žaidimą – to paties žaidimo metu antrą kartą nebejungiam
+    if (autoFsGame === 'start') { autoFsGame = gameId; return; }
+    autoFullscreen(gameId);
+}, true);
+
 function updateFsUi() {
     const on = !!fsElement();
     document.body.classList.toggle('fs-ok', fsSupported());
@@ -4675,6 +4698,33 @@ function isCompactScreen() {
     return v.w <= 1024 || v.h <= 560;
 }
 
+// 📏 Senesnės telefono (ir „Facebook“, „Messenger“) naršyklės aukštį skaičiuoja be savo juostų – lenta būna per aukšta
+// ir apatinė langelių eilė lieka už ekrano. Tada aukštį nustatom pagal tikrai matomą plotą.
+function fitGameHeight() {
+    const g = document.getElementById('game');
+    if (!g) return false;
+    const vv = window.visualViewport;
+    const ae = document.activeElement;
+    if (vv && Math.abs(vv.scale - 1) > 0.02) return false;                      // žmogus priartino puslapį
+    if (ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName)) return false;              // atidaryta klaviatūra
+    const before = g.style.height;
+    g.style.removeProperty('height');
+    if (document.body.classList.contains('cmp') && !document.body.classList.contains('force-rot') && g.getClientRects().length) {
+        const seen = Math.round(Math.min(window.innerHeight, vv ? vv.height : window.innerHeight));
+        if (seen > 150 && g.offsetHeight > seen + 1) g.style.setProperty('height', seen + 'px', 'important');
+        if (window.scrollY > 0) window.scrollTo(0, 0);
+    }
+    return g.style.height !== before;
+}
+(function initFitGameHeight() {
+    let t = null;
+    const again = () => { clearTimeout(t); t = setTimeout(applyCompactLayout, 120); };
+    if (window.visualViewport) window.visualViewport.addEventListener('resize', again);
+    // Pasukus telefoną naršyklės juostos nusistovi ne iš karto
+    window.addEventListener('orientationchange', () => [250, 700, 1300].forEach(ms => setTimeout(applyCompactLayout, ms)));
+    document.addEventListener('focusout', again);
+})();
+
 function applyCompactLayout() {
     const body = document.body;
     const board = document.getElementById('board');
@@ -4707,6 +4757,8 @@ function applyCompactLayout() {
     const portrait = vs.h > vs.w * 1.1;
     body.classList.toggle('cmp-portrait', portrait);
     body.classList.toggle('cmp-landscape', !portrait);
+
+    fitGameHeight();
 
     // Lentos vidinis plotas (be paddingo ir rėmelio)
     const cs = getComputedStyle(board);
