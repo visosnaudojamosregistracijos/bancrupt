@@ -337,3 +337,29 @@ body.cmp-portrait #board :is(.row-middle-left, .row-middle-right) .cell[data-ps=
     .pc-box .pc-btns { margin: 34px 0 0; }
     .pc-info .info-row { font-size: 13px !important; padding: 1px 0; }
 }
+
+/* 🏠 Nameliai ir viešbutis ant spalvotos juostos (baltas apvadas – kad matytųsi ant visų spalvų) */
+#board .cell-hs { position: absolute; z-index: 6; display: flex; align-items: center; justify-content: center; pointer-events: none; filter: drop-shadow(0 1px 1px rgba(0,0,0,.45)); }
+#board .hs-house, #board .hs-hotel { display: block; flex: 0 0 auto; background: center / contain no-repeat; }
+#board .hs-house { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 11L9 4L16.500 3L21 9.500V18.500L14 21H3Z' fill='%23fff' stroke='%23fff' stroke-width='3.6'/%3E%3Cpath d='M3 11L9 4L14 11V21H3Z' fill='%233c9a62'/%3E%3Cpath d='M14 11L21 9.500V18.500L14 21Z' fill='%2323653f'/%3E%3Cpath d='M9 4L16.500 3L21 9.500L14 11Z' fill='%235dbb83'/%3E%3Cpath d='M3 11L9 4L16.500 3L21 9.500V18.500L14 21H3Z' fill='none' stroke='%23123d26' stroke-width='1'/%3E%3C/svg%3E"); }
+#board .hs-hotel { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 34 24' stroke-linejoin='round' stroke-linecap='round'%3E%3Cpath d='M3 11L8 4L26 2.500L31 9V18.500L13 21H3Z' fill='%23fff' stroke='%23fff' stroke-width='3.6'/%3E%3Cpath d='M3 11L8 4L13 11V21H3Z' fill='%23d2553f'/%3E%3Cpath d='M13 11L31 9V18.500L13 21Z' fill='%238f2c1f'/%3E%3Cpath d='M8 4L26 2.500L31 9L13 11Z' fill='%23e67a62'/%3E%3Cpath d='M3 11L8 4L26 2.500L31 9V18.500L13 21H3Z' fill='none' stroke='%234a140d' stroke-width='1'/%3E%3C/svg%3E"); }
+#board :is(.row-top, .row-bottom) .cell-hs { left: 0; right: 0; height: 21.5%; }
+#board .row-top .cell-hs { bottom: 0; }
+#board .row-bottom .cell-hs { top: 0; }
+#board :is(.row-top, .row-bottom) .hs-house { width: 33%; height: 96%; }
+#board :is(.row-top, .row-bottom) .n4 .hs-house { width: 27%; margin: 0 -1%; }
+#board :is(.row-top, .row-bottom) .hs-hotel { width: 76%; height: 104%; }
+#board :is(.row-middle-left, .row-middle-right) .cell-hs { top: 0; bottom: 0; width: 21.5%; flex-direction: column; }
+#board .row-middle-left .cell-hs { right: 0; }
+#board .row-middle-right .cell-hs { left: 0; }
+#board :is(.row-middle-left, .row-middle-right) .hs-house { width: 94%; height: 32%; }
+#board :is(.row-middle-left, .row-middle-right) .n4 .hs-house { height: 25%; }
+#board :is(.row-middle-left, .row-middle-right) .hs-hotel { width: 112%; height: 46%; }
+/* siauri telefono langeliai – po du eilutėje */
+body.cmp-narrow #board :is(.row-top, .row-bottom) .cell-hs { flex-wrap: wrap; align-content: center; }
+body.cmp-narrow #board :is(.row-top, .row-bottom) .hs-house { width: 50%; height: 50%; margin: 0; }
+body.cmp-narrow #board :is(.row-top, .row-bottom) .n1 .hs-house { width: 80%; height: 84%; }
+body.cmp-narrow #board :is(.row-top, .row-bottom) .hs-hotel { width: 104%; }
+#board .hs-new { animation: hsNew .75s cubic-bezier(.3,1.4,.5,1) both; }
+@keyframes hsNew { from { transform: translateY(-26px) scale(1.5); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #board .hs-new { animation: none; } }

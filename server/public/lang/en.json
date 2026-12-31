@@ -287,6 +287,7 @@
     "cardhint.notTurn": "You can build only on your turn.",
     "cardhint.notNow": "You can't build right now. Rule: {rule}.",
     "cardhint.hasHouses": "There are houses on this street – demolish them before selling.",
+    "cardhint.built": "🏗️ Built:",
     "rules.props3": "4 houses + hotel = highest rent",
     "rules.rentTitle": "💰 RENT",
     "rules.rentText": "Landing on someone else's property – you pay rent. More houses = higher rent.",

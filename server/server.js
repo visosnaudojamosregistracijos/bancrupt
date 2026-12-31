@@ -578,7 +578,7 @@ try {
                 if (result.rollResult.dice && result.rollResult.player) {
                     const rollMsg = L('srv.game.rolled', { player: result.rollResult.player.name, d1: result.rollResult.dice[0], d2: result.rollResult.dice[1], total: result.rollResult.total });
                     io.to(gameId).emit('message', rollMsg);
-                    currentGame.takeRollNotes(result.rollResult).forEach(m => io.to(gameId).emit('message', m));
+                    currentGame.takeRollNotes(result.rollResult, true).forEach(m => io.to(gameId).emit('message', m));
                 }
                 
                 // 🆕 Jei reikia processField – apdorojam po animacijos

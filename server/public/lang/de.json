@@ -278,6 +278,7 @@
     "cardhint.notTurn": "Bauen kannst du nur, wenn du am Zug bist.",
     "cardhint.notNow": "Bauen geht gerade nicht. Regel: {rule}.",
     "cardhint.hasHouses": "In dieser Straße stehen Häuser – reiße sie ab, bevor du verkaufst.",
+    "cardhint.built": "🏗️ Gebaut:",
     "rules.props3": "4 Häuser + Hotel = höchste Miete",
     "rules.rentTitle": "💰 MIETE",
     "rules.rentText": "Landest du auf fremdem Besitz, zahlst du Miete. Mehr Häuser = höhere Miete.",

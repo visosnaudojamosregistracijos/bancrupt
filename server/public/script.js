@@ -1049,8 +1049,6 @@ function applyBoardSettings(s) {
         }
         
         const text = getTranslatedMessage(msg.key, msg.data || {});
-        // Pirkimą į žurnalą jau įrašė „buyConfirmed“ – antros eilutės nereikia
-        if (!((msg.key === 'game.boughtProperty' || msg.key === 'game.boughtCanRoll') && Date.now() - lastBuyJournalAt < 4000)) addJournal(text);
         if (msg.key === 'game.passedStart') return;   // 🏁 animaciją paleidžia pati figūrėlė, pravažiuodama START
         showKeyPopup(msg.key, msg.data, text);
         try {
@@ -1154,6 +1152,14 @@ function applyBoardSettings(s) {
     // 🎲 Metimas ir išėjimas iš kalėjimo į žurnalą rašomi iškart: pirma metimas, o tik po to – kas atsitiko langelyje
     const isRoll = typeof msg === 'string' && /\b[1-6]\+[1-6]=\d{1,2}\b/.test(msg);
     const isJailOut = msg && typeof msg === 'object' && (msg.key === 'game.leftJail' || msg.key === 'game.paidJailFine' || msg.key === 'game.testRoll' || msg.key === 'game.passedStart');
+    // 📜 Į žurnalą pranešimai rašomi iškart, serverio siuntimo tvarka; lentoje (iššokantis pranešimas) – po animacijos.
+    // Kitaip eilutė, laukdama ilgos animacijos, atsirasdavo jau po kito metimo.
+    if (msg && typeof msg === 'object' && msg.key) {
+        const buyLogged = (msg.key === 'game.boughtProperty' || msg.key === 'game.boughtCanRoll') && Date.now() - lastBuyJournalAt < 4000;
+        const jd = Object.assign({}, msg.data || {});
+        if (msg.key === 'game.voteKickVoted' && jd.vote) jd.vote = t(jd.vote === 'FOR' ? 'game.voteFor' : 'game.voteAgainst');
+        if (!buyLogged) addJournal(getTranslatedMessage(msg.key, jd));
+    }
     if (isRoll || isJailOut) { processMsg(); return; }
 
     // 🆕 Jei animacija vyksta – laukiam, kol baigsis
@@ -3217,6 +3223,11 @@ let html = `<div class="info-header">${field.icon || ''} ${infoName} (#${fieldId
         `;
     }
     
+    const builtHere = owner && owner.houses ? (owner.houses[fieldId] || 0) : 0;
+    if (builtHere > 0) {
+        html += `<div class="info-row"><span class="label">${tt('cardhint.built', '🏗️ Pastatyta:')}</span><span class="value">${builtHere >= 5 ? '🏨' : '🏠 × ' + builtHere}</span></div>`;
+    }
+
     if (field.type === 'property' && field.color) {
         const baseRent = Math.round(field.cost * 0.10);
         const fullGroupRent = Math.round(field.cost * 0.20);
@@ -11215,25 +11226,14 @@ function updateBoard(state) {
         } else if (field.cost > 0) {
             // 🆕 Namai / kaina (TIK property / service)
             if (owner && owner.houses && owner.houses[index] && owner.houses[index] > 0) {
+                // 🏠 Nameliai stovi ant spalvotos juostos, o kaina lieka matoma
                 const houseCount = owner.houses[index];
-                let houseIcons = '';
-                
                 const isNewHouse = window.newHouseAnimations && window.newHouseAnimations[index];
-                const isNewHotel = houseCount >= 5 && isNewHouse;
-                
-                if (houseCount >= 5) {
-                    houseIcons = `<span class="${isNewHotel ? 'new-hotel' : ''}">🏨</span>`;
-                } else {
-                    for (let i = 0; i < Math.min(houseCount, 4); i++) {
-                        if (i === houseCount - 1 && isNewHouse) {
-                            houseIcons += `<span class="new-house">🏠</span>`;
-                        } else {
-                            houseIcons += '🏠';
-                        }
-                    }
-                }
-                html += `<span class="cell-cost" style="font-size:14px; display:block; line-height:1.2;">${houseIcons}</span>`;
-                
+                const n = Math.min(houseCount, 4);
+                html += `<span class="cell-cost">€${field.cost}</span>`;
+                html += houseCount >= 5
+                    ? `<span class="cell-hs is-hotel"><i class="hs-hotel${isNewHouse ? ' hs-new' : ''}"></i></span>`
+                    : `<span class="cell-hs n${n}">${Array.from({ length: n }, (_, k) => `<i class="hs-house${isNewHouse && k === n - 1 ? ' hs-new' : ''}"></i>`).join('')}</span>`;
                 if (isNewHouse) {
                     setTimeout(() => {
                         if (window.newHouseAnimations) {

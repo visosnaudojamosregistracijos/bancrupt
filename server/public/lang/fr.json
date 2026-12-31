@@ -278,6 +278,7 @@
     "cardhint.notTurn": "Tu ne peux construire que pendant ton tour.",
     "cardhint.notNow": "Impossible de construire maintenant. Règle : {rule}.",
     "cardhint.hasHouses": "Il y a des maisons dans cette rue – démolis-les avant de vendre.",
+    "cardhint.built": "🏗️ Construit :",
     "rules.props3": "4 maisons + hôtel = le loyer le plus élevé",
     "rules.rentTitle": "💰 LOYER",
     "rules.rentText": "Si tu tombes sur la propriété d'un autre, tu paies un loyer. Plus de maisons = loyer plus élevé.",

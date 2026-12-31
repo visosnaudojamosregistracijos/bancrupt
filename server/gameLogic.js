@@ -1744,7 +1744,7 @@ class Game {
         if (result.dice && currentPlayer) {
             const rollMsg = L('srv.game.rolled_afk', { player: currentPlayer.name, d1: result.dice[0], d2: result.dice[1], total: result.total });
             this.emitFunction('message', rollMsg);
-            this.takeRollNotes(result).forEach(m => this.emitFunction('message', m));
+            this.takeRollNotes(result, true).forEach(m => this.emitFunction('message', m));
         }
     }
 
@@ -3526,8 +3526,12 @@ this.addMessageKey('game.paidJailFine', {
     }
 
     // Ką parašyti žurnale iškart po metimo: išėjo iš kalėjimo, pravažiavo START
-    takeRollNotes(rollResult) {
+    // withKey – botui ir automatiniam metimui: „3 dubliai – į kalėjimą“, „Bandymas 1/3“ (žmogaus metimui tai siunčia pats rollDice kelias)
+    takeRollNotes(rollResult, withKey = false) {
         const notes = [];
+        if (withKey && rollResult && (rollResult.messageKey === 'game.threeDoubles' || rollResult.messageKey === 'game.jailAttempt')) {
+            notes.push({ key: rollResult.messageKey, data: rollResult.messageData || {} });
+        }
         if (rollResult && rollResult.jailOut) notes.push(rollResult.jailOut);
         if (this.startNote) notes.push(this.startNote);
         this.startNote = null;

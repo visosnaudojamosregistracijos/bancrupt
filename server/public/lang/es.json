@@ -278,6 +278,7 @@
     "cardhint.notTurn": "Solo puedes construir en tu turno.",
     "cardhint.notNow": "Ahora no puedes construir. Regla: {rule}.",
     "cardhint.hasHouses": "Hay casas en esta calle: derríbalas antes de vender.",
+    "cardhint.built": "🏗️ Construido:",
     "rules.props3": "4 casas + hotel = el alquiler más alto",
     "rules.rentTitle": "💰 ALQUILER",
     "rules.rentText": "Si caes en una propiedad ajena, pagas alquiler. Más casas = alquiler más alto.",
