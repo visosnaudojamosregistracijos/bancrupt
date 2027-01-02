@@ -8126,7 +8126,7 @@ body.lite.taxi-pick #board .cell.taxi-forbidden { filter: none; opacity: .5; }
 .page:not(#page-game) > :last-child { margin-bottom: auto !important; }
 
 /* 💀 Didelis bankroto pranešimas visiems */
-#bankruptBig { position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: bbFade 4.5s ease both; }
+#bankruptBig { position: fixed; inset: 0; z-index: 100400; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: bbFade 4.5s ease both; }
 #bankruptBig .bb-box { box-sizing: border-box; max-width: min(88vw, 560px); padding: clamp(14px, 4vmin, 34px) clamp(20px, 6vmin, 52px); border-radius: 18px; border: 4px solid #dc3545; background: #fbf3e4; color: #2d1f16; text-align: center; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45), 0 20px 60px rgba(0,0,0,.6); animation: bbPop .45s cubic-bezier(.2,1.4,.4,1) both; }
 #bankruptBig .bb-skull { font-size: clamp(40px, 13vmin, 92px); line-height: 1.05; }
 #bankruptBig .bb-title { color: #c62839; font-weight: 900; font-size: clamp(24px, 7vmin, 50px); letter-spacing: 2px; line-height: 1.15; }
@@ -8151,3 +8151,24 @@ body.cmp-portrait #debtBar { top: 25%; max-width: 94%; }
     .landing-container h1, .menu-container h1, .lobby-container h1 { font-size: 1.6em !important; margin-bottom: 2px; }
     .landing-container .subtitle, .menu-container .subtitle, .lobby-container .subtitle { margin-bottom: 8px; }
 }
+
+/* ❓ Žaidimo „Taip / Ne“ langas */
+:is(#askModal, #noticeModal) { position: fixed; inset: 0; z-index: 100500; display: flex; align-items: center; justify-content: center; padding: 12px; box-sizing: border-box; background: rgba(0,0,0,.6); }
+:is(#askModal, #noticeModal) .ask-box { box-sizing: border-box; width: min(430px, 100%); max-height: 100%; display: flex; flex-direction: column; gap: 18px; padding: 24px; border-radius: 18px; border: 3px solid #b8892f; background: linear-gradient(145deg, #f8f2e7, #ead9bb); color: #2d1f16; text-align: center; box-shadow: 0 20px 60px rgba(0,0,0,.7); }
+:is(#askModal, #noticeModal) .ask-box.danger { border-color: #dc3545; }
+:is(#askModal, #noticeModal) .ask-text { overflow-y: auto; min-height: 0; white-space: pre-line; overflow-wrap: anywhere; font-size: 18px; font-weight: 600; line-height: 1.4; }
+:is(#askModal, #noticeModal) .ask-actions { display: flex; gap: 12px; flex-shrink: 0; }
+:is(#askModal, #noticeModal) .ask-actions button { flex: 1; min-height: 50px; padding: 10px 16px; border: none; border-radius: 11px; font-size: 18px; font-weight: 800; color: #fff; cursor: pointer; }
+:is(#askModal, #noticeModal) .ask-yes { background: #1e7e34; }
+:is(#askModal, #noticeModal) .danger .ask-yes { background: #c62839; }
+:is(#askModal, #noticeModal) .ask-no { background: #58616a; }
+:is(#askModal, #noticeModal) .ask-actions button:hover { filter: brightness(1.12); }
+:is(#askModal, #noticeModal) .ask-actions button:focus-visible { outline: 3px solid #ffd700; outline-offset: 2px; }
+@media (max-height: 420px) { :is(#askModal, #noticeModal) .ask-box { padding: 14px 18px; gap: 12px; } :is(#askModal, #noticeModal) .ask-text { font-size: 16px; } :is(#askModal, #noticeModal) .ask-actions button { min-height: 44px; } }
+
+/* 💬 Trumpi pranešimai viršuje – patys dingsta, paspaudus užsidaro iškart */
+#toastHost { position: fixed; z-index: 100600; left: 50%; top: calc(12px + env(safe-area-inset-top, 0px)); transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; width: min(460px, calc(100vw - 24px)); pointer-events: none; }
+#toastHost .toast { box-sizing: border-box; max-width: 100%; padding: 13px 20px; border-radius: 12px; border: 2px solid #dc3545; background: #2b1a14; color: #fff; font: 700 17px/1.35 system-ui, sans-serif; text-align: center; overflow-wrap: anywhere; box-shadow: 0 8px 26px rgba(0,0,0,.55); pointer-events: auto; cursor: pointer; animation: toastIn .2s ease-out; }
+#toastHost .toast.good { border-color: #2fae4e; }
+@keyframes toastIn { from { transform: translateY(-14px); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #toastHost .toast { animation: none; } }

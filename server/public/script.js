@@ -284,8 +284,7 @@ function initSocket() {
         }
     });
     socket.on('spectateFailed', (msg) => {
-        alert('👁 ' + (msg || 'Stebėti nepavyko'));
-        window.location.href = '/';
+        showNotice('👁 ' + trSrv(String(msg || 'Stebėti nepavyko'))).then(() => { window.location.href = '/'; });
     });
 
     socket.on('reconnectFailed', (msg) => {
@@ -678,7 +677,7 @@ socket.on('soundFilesUpdated', (files) => {
         playErrorSound();
         hideWaitingRoom();
         waitingRoomState = null;
-        alert(tf('cli.tave_ismete_kurejas'));
+        showNotice(tf('cli.tave_ismete_kurejas'));
         
         if (typeof goToMenu === 'function') {
             goToMenu();
@@ -1416,17 +1415,11 @@ socket.on('buyConfirmed', (data) => {
     socket.on('canBuildResult', (data) => {
         console.log('🏠 Statybos rezultatas:', data);
         if (data.can) {
-            if (data.isHotel) {
-                if (confirm(tf('cli.statyti_viesbuti_ant_uz', { fieldName: data.fieldName, cost: data.cost }))) {
-                    socket.emit('buildHouse', { fieldId: data.fieldId });
-                    playClickSound();
-                }
-            } else {
-                if (confirm(tf('cli.statyti_nama_ant_uz', { fieldName: data.fieldName, cost: data.cost }))) {
-                    socket.emit('buildHouse', { fieldId: data.fieldId });
-                    playClickSound();
-                }
-            }
+            askYesNo(tf(data.isHotel ? 'cli.statyti_viesbuti_ant_uz' : 'cli.statyti_nama_ant_uz', { fieldName: data.fieldName, cost: data.cost }), { valid: () => isMyTurn }).then(yes => {
+                if (!yes) return;
+                socket.emit('buildHouse', { fieldId: data.fieldId });
+                playClickSound();
+            });
         } else {
             playErrorSound();
             alert(`❌ ${data.reason}`);
@@ -2247,14 +2240,14 @@ function startGame() {
     socket.emit('startGame');
 }
 
-function leaveGameFromWaiting() {
+async function leaveGameFromWaiting() {
     if (!isConnected || !socket || !socket.connected) {
         alert(tf('cli.nera_rysio_su_serveriu'));
         playErrorSound();
         return;
     }
     
-    if (!confirm(tf('cli.ar_tikrai_nori_pasitraukti_is'))) {
+    if (!await askYesNo(tf('cli.ar_tikrai_nori_pasitraukti_is'), { danger: true, valid: () => !(gameState && gameState.gameStarted) })) {
         return;
     }
     
@@ -2263,8 +2256,8 @@ function leaveGameFromWaiting() {
     socket.emit('leaveGame');
 }
 
-function kickPlayer(targetId) {
-    if (!confirm(tf('cli.ar_tikrai_nori_ismesti_si'))) return;
+async function kickPlayer(targetId) {
+    if (!await askYesNo(tf('cli.ar_tikrai_nori_ismesti_si'), { danger: true, valid: () => !(gameState && gameState.gameStarted) })) return;
     
     playClickSound();
     socket.emit('kickPlayer', { targetId: targetId });
@@ -2678,8 +2671,8 @@ function closeVoteKick() {
     }
 }
 
-function startVoteKick(targetPlayerId, targetName) {
-    if (!confirm(tf('cli.ar_tikrai_nori_pradeti_balsavima', { targetName }))) {
+async function startVoteKick(targetPlayerId, targetName) {
+    if (!await askYesNo(tf('cli.ar_tikrai_nori_pradeti_balsavima', { targetName }), { danger: true })) {
         return;
     }
     
@@ -3007,8 +3000,8 @@ function changeSoundLevel(soundName, level) {
 }
 
 // 🆕 Atkurti standartą
-function resetSoundSettings() {
-    if (!confirm(tf('cli.atkurti_standartinius_garso_nustatymus'))) return;
+async function resetSoundSettings() {
+    if (!await askYesNo(tf('cli.atkurti_standartinius_garso_nustatymus'))) return;
     
     audioManager.soundLevels = {
         dice: 5, move: 5, click: 5, 'your-turn': 5,
@@ -3193,6 +3186,7 @@ function keepButtonsVisible(left, top, w, h) {
 }
 
 function showCellInfo(fieldId) {
+    tipAnchor = null;
     if (!infoMode) return;
     if (!gameState) return;
     
@@ -3600,9 +3594,18 @@ function initMiniCardTooltips() {
     });
 }
 
+// Uždarius langą, kortelė dingsta be „mouseleave“ – jos informacija neturi likti kaboti virš kitų langų
+let tipAnchor = null;
+setInterval(() => {
+    if (!tipAnchor || (tipAnchor.isConnected && tipAnchor.getClientRects().length)) return;
+    tipAnchor = null;
+    hideMiniCardTooltip();
+}, 250);
+
 function showMiniCardTooltip(fieldId, cardElement) {
     if (!infoMode) return;
     if (!gameState) return;
+    tipAnchor = cardElement || null;
     
     const tooltip = document.getElementById('cellInfoTooltip');
     if (!tooltip) return;
@@ -3741,6 +3744,7 @@ let html = `<div class="info-header">${field.icon || ''} ${infoName} (#${fieldId
 }
 
 function hideMiniCardTooltip() {
+    tipAnchor = null;
     const tooltip = document.getElementById('cellInfoTooltip');
     if (tooltip) {
         tooltip.style.display = 'none';
@@ -3764,6 +3768,96 @@ function showPopupMessage(message, type) {
     else if (/prekyb|pasiūl/i.test(message)) popupType = 'trade';
     else if (/nugriov/i.test(message)) popupType = 'visit';
     cell5Enqueue({ type: popupType, text: escapeHtml(message), dedupeKey: dedupeKey });
+}
+
+// ❓ Žaidimo „Taip / Ne“ langas vietoj naršyklės confirm(): naršyklė jo neužblokuoja, o žaidimas ekrane nesustoja.
+// valid – kol grąžina true, klausimas galioja (pvz., pasiūlymas dar nepasibaigė); kitaip langas užsidaro kaip „Ne“.
+function isShown(id) { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0; }
+let askClose = null;
+function askYesNo(text, opts) {
+    const o = opts || {};
+    if (askClose) askClose(false);
+    return new Promise(resolve => {
+        const back = document.activeElement;
+        const el = document.createElement('div');
+        el.id = 'askModal';
+        el.innerHTML = `<div class="ask-box${o.danger ? ' danger' : ''}" role="alertdialog" aria-modal="true" aria-describedby="askText">
+            <div class="ask-text" id="askText">${escapeHtml(String(text))}</div>
+            <div class="ask-actions"><button type="button" class="ask-yes">${escapeHtml(tt('common.yes', 'Taip'))}</button><button type="button" class="ask-no">${escapeHtml(tt('common.no', 'Ne'))}</button></div></div>`;
+        let timer = null;
+        const close = yes => {
+            if (askClose !== close) return;
+            askClose = null;
+            clearInterval(timer);
+            el.remove();
+            if (back && back.focus && back.isConnected) { try { back.focus({ preventScroll: true }); } catch (e) { /* nesvarbu */ } }
+            resolve(yes);
+        };
+        askClose = close;
+        el.querySelector('.ask-yes').onclick = () => close(true);
+        el.querySelector('.ask-no').onclick = () => close(false);
+        el.addEventListener('keydown', e => {
+            e.stopPropagation();
+            if (e.key === 'Escape') { e.preventDefault(); close(false); }
+            if (e.key === 'Tab') {
+                e.preventDefault();
+                const yes = el.querySelector('.ask-yes');
+                (document.activeElement === yes ? el.querySelector('.ask-no') : yes).focus();
+            }
+        });
+        document.body.appendChild(el);
+        el.querySelector(o.danger ? '.ask-no' : '.ask-yes').focus({ preventScroll: true });
+        if (o.valid) timer = setInterval(() => { let ok = true; try { ok = o.valid(); } catch (e) { ok = false; } if (!ok) close(false); }, 300);
+    });
+}
+
+// 💬 Pranešimai žaidimo viduje vietoj naršyklės alert(): trumpi iššoka viršuje ir patys dingsta, ilgi – langas su „OK“
+window.alert = function (msg) {
+    const text = trSrv(String(msg ?? ''));
+    if (text.length > 70 || text.includes('\n')) showNotice(text); else showToast(text);
+};
+
+function showToast(text) {
+    let host = document.getElementById('toastHost');
+    if (!host) {
+        host = document.createElement('div');
+        host.id = 'toastHost';
+        host.setAttribute('role', 'alert');
+        document.body.appendChild(host);
+    }
+    const same = [...host.children].find(x => x.dataset.t === text);
+    if (same) same._drop();                                   // tas pats pranešimas nesikaupia, o parodomas iš naujo
+    while (host.children.length >= 3) host.firstChild._drop();
+    const el = document.createElement('div');
+    el.className = 'toast' + (/^\s*✅/.test(text) ? ' good' : '');
+    el.dataset.t = text;
+    el.textContent = text;
+    el._drop = () => { clearTimeout(el._timer); el.remove(); };
+    el.onclick = el._drop;
+    host.appendChild(el);
+    el._timer = setTimeout(el._drop, 3000 + text.length * 40);
+}
+
+let noticeChain = Promise.resolve();
+function showNotice(text) {
+    const run = () => new Promise(resolve => {
+        const el = document.createElement('div');
+        el.id = 'noticeModal';
+        el.innerHTML = `<div class="ask-box" role="alertdialog" aria-modal="true" aria-describedby="noticeText"><div class="ask-text" id="noticeText">${escapeHtml(String(text))}</div>
+            <div class="ask-actions"><button type="button" class="ask-yes">${escapeHtml(tt('common.ok', 'OK'))}</button></div></div>`;
+        const btn = el.querySelector('button');
+        const close = () => { el.remove(); resolve(); };
+        btn.onclick = close;
+        el.addEventListener('keydown', e => {
+            e.stopPropagation();
+            if (e.key === 'Escape') { e.preventDefault(); close(); }
+            if (e.key === 'Tab') e.preventDefault();
+        });
+        document.body.appendChild(el);
+        btn.focus({ preventScroll: true });
+    });
+    noticeChain = noticeChain.then(run, run);                 // keli iš eilės – po vieną
+    return noticeChain;
 }
 
 // 💀 Didelis pranešimas per ekrano vidurį: žaidėjas (ar botas) bankrutavo ir baigė žaidimą
@@ -3860,7 +3954,7 @@ function quickBotStep(state) {
 
 // ⏸️ Žaidžiant vien su botais laikmatis palaukia, kol atidarytas langas
 (function initWindowPause() {
-    const IDS = ['settingsModal', 'propCardModal', 'tradingModal', 'tradeOfferModal', 'rulesModal', 'demolishModal', 'gameStatsModal', 'statsModal', 'leadersModal', 'feedbackModal', 'bankruptModal'];
+    const IDS = ['settingsModal', 'propCardModal', 'tradingModal', 'tradeOfferModal', 'rulesModal', 'demolishModal', 'gameStatsModal', 'statsModal', 'leadersModal', 'feedbackModal', 'bankruptModal', 'askModal', 'noticeModal'];
     let was = false, sentAt = 0;
     const shown = id => { const e = document.getElementById(id); return !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden'; };
     setInterval(() => {
@@ -9742,7 +9836,7 @@ function toggleSellField(fieldId) {
     playClickSound();
 }
 
-function confirmSellToBank() {
+async function confirmSellToBank() {
     if (selectedSellFields.length === 0) {
         alert(tf('cli.pasirink_bent_viena_kortele'));
         playErrorSound();
@@ -9754,8 +9848,9 @@ function confirmSellToBank() {
         return sum + Math.floor(field.cost * 0.8);
     }, 0);
     
-    if (confirm(tf('cli.parduoti_kortele_es_bankui_uz', { v: selectedSellFields.length, totalPrice }))) {
-        socket.emit('sellToBank', { fieldIds: selectedSellFields });
+    const sellIds = [...selectedSellFields];
+    if (await askYesNo(tf('cli.parduoti_kortele_es_bankui_uz', { v: sellIds.length, totalPrice }), { valid: () => isShown('tradingModal') })) {
+        socket.emit('sellToBank', { fieldIds: sellIds });
         selectedSellFields = [];
         closeTrading();
         playClickSound();
@@ -9813,7 +9908,7 @@ function selectAuctionField(fieldId) {
     playClickSound();
 }
 
-function confirmStartAuction() {
+async function confirmStartAuction() {
     if (!selectedAuctionField && selectedAuctionField !== 0) {
         alert(tf('cli.pasirink_kortele_aukcionui'));
         playErrorSound();
@@ -9827,8 +9922,8 @@ function confirmStartAuction() {
         return;
     }
     
-    if (confirm(tf('cli.skelbti_aukciona_bankas_siulys_70', { field: field.name, v: Math.floor(field.cost * 0.7) }))) {
-        socket.emit('startAuction', { fieldId: selectedAuctionField });
+    if (await askYesNo(tf('cli.skelbti_aukciona_bankas_siulys_70', { field: field.name, v: Math.floor(field.cost * 0.7) }), { valid: () => isShown('tradingModal') })) {
+        socket.emit('startAuction', { fieldId: field.id });
         selectedAuctionField = null;
         closeTrading();
         const msg = tf('cli.auction_announced', { field: field.name });
@@ -10168,7 +10263,7 @@ function updateRequestFields() {
     setTimeout(initTradeMiniCardTooltips, 50);
 }
 
-function confirmProposeTrade() {
+async function confirmProposeTrade() {
     const targetId = parseInt(document.getElementById('tradeTargetPlayer').value);
     const offerMoney = parseInt(document.getElementById('tradeOfferMoney').value) || 0;
     const requestMoney = parseInt(document.getElementById('tradeRequestMoney').value) || 0;
@@ -10215,7 +10310,7 @@ function confirmProposeTrade() {
         msg += tf('cli.pinigu_2', { requestMoney });
     }
     
-    if (confirm(msg)) {
+    if (await askYesNo(msg, { valid: () => isShown('tradingModal') })) {
         const tradeData = {
             targetPlayerId: targetId,
             offerFieldIds: selectedOfferFields,
@@ -10378,19 +10473,21 @@ function closeTradeOffer() {
     playClickSound();
 }
 
-function acceptTrade() {
+async function acceptTrade() {
     if (!currentTradeId) return;
-    if (confirm(tf('cli.ar_tikrai_nori_priimti_si'))) {
-        socket.emit('respondToTrade', { tradeId: currentTradeId, accept: true });
+    const tradeId = currentTradeId;   // kol klausiama, pasiūlymas gali pasikeisti ar baigtis – tada langas užsidaro
+    if (await askYesNo(tf('cli.ar_tikrai_nori_priimti_si'), { valid: () => currentTradeId === tradeId })) {
+        socket.emit('respondToTrade', { tradeId, accept: true });
         closeTradeOffer();
         playClickSound();
     }
 }
 
-function rejectTrade() {
+async function rejectTrade() {
     if (!currentTradeId) return;
-    if (confirm(tf('cli.ar_tikrai_nori_atmesti_si'))) {
-        socket.emit('respondToTrade', { tradeId: currentTradeId, accept: false });
+    const tradeId = currentTradeId;   // kol klausiama, pasiūlymas gali pasikeisti ar baigtis – tada langas užsidaro
+    if (await askYesNo(tf('cli.ar_tikrai_nori_atmesti_si'), { valid: () => currentTradeId === tradeId })) {
+        socket.emit('respondToTrade', { tradeId, accept: false });
         closeTradeOffer();
         playClickSound();
     }
@@ -10691,7 +10788,7 @@ function openBuildPicker(opts) {
     ov.style.display = 'flex';
 }
 
-function payJailFine() {
+async function payJailFine() {
     if (!isMyTurn) {
         alert(tf('cli.ne_tavo_eile'));
         playErrorSound();
@@ -10710,7 +10807,7 @@ function payJailFine() {
         return;
     }
     
-    if (confirm(tf('cli.sumoketi_50_ir_iseiti_is'))) {
+    if (await askYesNo(tf('cli.sumoketi_50_ir_iseiti_is'), { valid: () => isMyTurn && !!myPlayer && myPlayer.inJail })) {
         socket.emit('payJailFine');
         playClickSound();
         // playPaySound();
@@ -14022,9 +14119,9 @@ async function stSetLang(l) {
 // ============================================
 // ⏸️ PAUZĖ IR „MANO ŽAIDIMAI“
 // ============================================
-function pauseGame() {
+async function pauseGame() {
     if (!socket || !gameId) return;
-    if (!confirm(t('pause.confirm'))) return;
+    if (!await askYesNo(t('pause.confirm'))) return;
     socket.emit('pauseGame');
 }
 
@@ -14073,8 +14170,8 @@ function renderMyGames(d) {
         b.disabled = true;
         socket.emit('resumeGame', { gameId: b.getAttribute('data-resume') });
     });
-    list.querySelectorAll('[data-del]').forEach(b => b.onclick = () => {
-        if (!confirm(t('pause.deleteConfirm'))) return;
+    list.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
+        if (!await askYesNo(t('pause.deleteConfirm'), { danger: true })) return;
         socket.emit('deletePausedGame', { gameId: b.getAttribute('data-del') });
     });
 }
