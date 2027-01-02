@@ -758,7 +758,7 @@
                             <span class="brc-caret" aria-hidden="true">▾</span>
                         </button>
                         <div id="buildRuleOptions" class="build-rule-options">
-                            <button type="button" class="build-rule-opt" data-rule="1" onclick="chooseBuildRule(1)"><span class="br-num">1.</span> <span data-i18n="waiting.buildRule1">Bet kada ir bet kur (turint pilną gatvę)</span></button>
+                            <button type="button" class="build-rule-opt" data-rule="1" onclick="chooseBuildRule(1)"><span class="br-num">1.</span> <span data-i18n="waiting.buildRule1">Savo ėjimo metu, bet kurioje savo pilnoje gatvėje</span></button>
                             <button type="button" class="build-rule-opt" data-rule="2" onclick="chooseBuildRule(2)"><span class="br-num">2.</span> <span data-i18n="waiting.buildRule2">Atsistojus ant savo sklypo – po namą visoje gatvėje</span></button>
                             <button type="button" class="build-rule-opt" data-rule="3" onclick="chooseBuildRule(3)"><span class="br-num">3.</span> <span data-i18n="waiting.buildRule3">Tik sklype, ant kurio stovi</span></button>
                         </div>
@@ -804,24 +804,26 @@
             
             <h3 data-i18n="rules.goalTitle">🎯 TIKSLAS</h3>
             <p data-i18n="rules.goalText">Likti vieninteliu nebankrutavusiu žaidėju. Kiti bankrutuoja arba pasitraukia.</p>
+            <p data-i18n="rules.startMoney">Kiekvienas pradeda su €1500.</p>
             
             <h3 data-i18n="rules.howTitle">🎲 KAIP ŽAISTI</h3>
             <ul>
-                <li data-i18n="rules.how1">Mesti kauliukus (2×)</li>
+                <li data-i18n="rules.how1">Mesk du kauliukus. Išmetei dublį – po ėjimo meti dar kartą</li>
                 <li data-i18n="rules.how2">Judėti per langelius</li>
                 <li data-i18n="rules.how3">Pirkti sklypus, statyti namus</li>
                 <li data-i18n="rules.how4">Rinkti nuomą iš kitų žaidėjų</li>
                 <li data-i18n="rules.how5">Pravažiavus START gauni €200, sustojus ant START – €300</li>
+                <li data-i18n="rules.how6">Atsistojus ant laisvo sklypo, per 30 s nuspręsk, ar pirkti. Nenupirktas sklypas lieka laisvas</li>
             </ul>
             
             <h3 data-i18n="rules.propsTitle">🏠 SKLYPAI IR NAMAI</h3>
             <ul>
                 <li data-i18n="rules.props1">Statyti gali tik surinkęs visą gatvę – visus tos pačios spalvos sklypus</li>
                 <li data-i18n="rules.props2">Ant kiekvieno sklypo – iki 4 namų, o po jų – viešbutis</li>
-                <li data-i18n="rules.props3">4 namai + viešbutis = didžiausia nuoma</li>
+                <li data-i18n="rules.props3">Namas ir viešbutis kainuoja tiek, kiek pats sklypas. Gatvėje statoma tolygiai, o viešbutis – tik kai visuose jos sklypuose yra po 4 namus</li>
                 <li><b data-i18n="rules.buildRuleLine">🏗️ Statybų taisyklę pasirenka stalo kūrėjas:</b>
                     <ol style="margin:4px 0 0 18px;">
-                        <li data-i18n="waiting.buildRule1">Bet kada ir bet kur (turint pilną gatvę)</li>
+                        <li data-i18n="waiting.buildRule1">Savo ėjimo metu, bet kurioje savo pilnoje gatvėje</li>
                         <li data-i18n="waiting.buildRule2">Atsistojus ant savo sklypo – po namą visoje gatvėje</li>
                         <li data-i18n="waiting.buildRule3">Tik sklype, ant kurio stovi</li>
                     </ol>
@@ -830,19 +832,19 @@
             </ul>
             
             <h3 data-i18n="rules.taxiTitle">🚕 TAKSI</h3>
-            <p data-i18n="rules.taxiText">Atsistojęs ant TAKSI (26 langelis) gali už €100 nuvažiuoti į bet kurį langelį pirmyn (išskyrus kalėjimą ir „Keliauk į kalėjimą“). Pravažiavus START – €200, sustojus ant START – €300. Gali ir likti vietoje. Jei atvažiavai išmetęs dublį – po kelionės meti dar kartą.</p>
+            <p data-i18n="rules.taxiText">Atsistojęs ant TAKSI (26 langelis) gali už €100 nuvažiuoti į bet kurį langelį pirmyn (išskyrus kalėjimą ir „Keliauk į kalėjimą“). Pravažiavus START – €200, sustojus ant START – €300. Gali ir likti vietoje. Pavažiavus taksi ėjimas baigiasi, net jei buvai išmetęs dublį.</p>
 
             <h3 data-i18n="rules.rentTitle">💰 NUOMA</h3>
             <p data-i18n="rules.rentText">Atsistojęs ant svetimo sklypo – moki nuomą. Kuo daugiau namų – tuo didesnė nuoma.</p>
             <ul>
                 <li data-i18n="rules.rent1">Sklypas be namų – 10 % jo kainos, turint visą gatvę – 20 %. Su 1–4 namais nuoma lygi 1–4 sklypo kainoms, su viešbučiu – 5.</li>
-                <li data-i18n="rules.rent2">Trys grupės: dujos, šiukšlės, elektra, vanduo • oro uostas, stotys, uostas • SPA, baseinas, pirtis, paplūdimys. Moki po €50 už kiekvieną savininko turimą tos grupės langelį (iki €200).</li>
+                <li data-i18n="rules.rent2">Paslaugų langeliai (namų juose nestatoma) – trys grupės: dujos, šiukšlės, elektra, vanduo • oro uostas, stotys, uostas • SPA, baseinas, pirtis, paplūdimys. Moki po €50 už kiekvieną savininko turimą tos grupės langelį (iki €200).</li>
             </ul>
             
             <h3 data-i18n="rules.jailTitle">🚫 KALĖJIMAS</h3>
             <ul>
-                <li data-i18n="rules.jail1">3 bandymai išmesti dublį</li>
-                <li data-i18n="rules.jail2">Arba sumokėti €50</li>
+                <li data-i18n="rules.jail1">Išmetei dublį – išeini, paeini ir meti dar kartą</li>
+                <li data-i18n="rules.jail2">Arba prieš metimą sumoki €50. Jei dublio neišmetei per 3 ėjimus – €50 sumokėti privalai ir išeini</li>
                 <li data-i18n="rules.jail3">3 dubliai iš eilės → į kalėjimą</li>
             </ul>
             
@@ -852,27 +854,30 @@
                 <li data-i18n="rules.tax2">Latrų baras – €10</li>
                 <li data-i18n="rules.tax4">Ligoninė – €50</li>
                 <li data-i18n="rules.tax5">Gimtadienis – +€200</li>
-                <li data-i18n="rules.tax6">LAIMĖS RATAS – suk ratą: pinigai, bauda, kalėjimas arba nemokamas taksi</li>
+                <li data-i18n="rules.tax6">LAIMĖS RATAS – suk ratą: nuo −€200 iki +€500, po €25 iš kiekvieno žaidėjo arba kiekvienam, kalėjimas arba nemokamas taksi</li>
             </ul>
             
+            <h3 data-i18n="rules.debtTitle">🏛️ SKOLA IR ANTSTOLIS</h3>
+            <p data-i18n="rules.debtText">Nebeturi iš ko sumokėti – per 60 s parduok sklypą bankui (80 %), surenk aukcioną, nugriauk namus ar susitark dėl mainų. Kiti tuo metu žaidžia toliau ir mato, kiek laiko liko. Nespėjus ateina antstolis: pigiausius tavo sklypus jis parduoda aukcione (30 s, kaina nuo 70 %), kol skola padengiama, o likę pinigai lieka tau.</p>
+
             <h3 data-i18n="rules.bankruptTitle">🏦 BANKROTAS</h3>
-            <p data-i18n="rules.bankruptText">Kai nebegali sumokėti – parduok turtą bankui (80%). Jei vis tiek nepakanka – bankrutuoji. Bankrotuoti (pasiduoti) galima bet kada – tai vienintelis būdas pasitraukti iš žaidimo.</p>
+            <p data-i18n="rules.bankruptText">Jei skolos padengti nepakanka viso turto – bankrutuoji. Tavo sklypai vėl tampa laisvi. Bankrotuoti (pasiduoti) galima bet kada – tai vienintelis būdas pasitraukti iš žaidimo.</p>
 
             <h3 data-i18n="rules.afkTitle">⏸️ NEAKTYVUMAS (AFK)</h3>
             <p data-i18n="rules.afkText">Jei per 60 s nemeti kauliukų – ėjimas padaromas automatiškai. Jei ir toliau neaktyvus – laikas trumpėja (20 s, vėliau 5 s), o jei ėjimai daromi automatiškai 10 min. be pertraukos – bankrotas. Uždarius naršyklę turi 10 min. grįžti, kitaip – bankrotas.</p>
             
             <h3 data-i18n="rules.auctionTitle">🔨 AUKCIONAS</h3>
             <p data-i18n="rules.auctionText">Gali parduoti sklypą aukcione. Bankas siūlo pradinę kainą – 70 % vertės. Kiti žaidėjai gali pasiūlyti daugiau.</p>
-            <p data-i18n="rules.auction2">Aukcionas trunka 60 s, o po kiekvieno pasiūlymo lieka 10 s.</p>
+            <p data-i18n="rules.auction2">Aukcionas trunka 60 s, o po kiekvieno pasiūlymo lieka 10 s. Jei niekas nepasiūlo daugiau, sklypą nuperka bankas ir jis vėl laisvas.</p>
             
             <h3 data-i18n="rules.pauseTitle">⏸️ PAUZĖ</h3>
             <p data-i18n="rules.pauseText">Žaisdamas su botais ir prisijungęs prie paskyros savo ėjimo metu gali paspausti „Pauzė“ ir tęsti kitą dieną: „Mano žaidimai“ → „Tęsti“. Žaidimas saugomas 30 dienų.</p>
             
             <h3 data-i18n="rules.tradeTitle">💱 PREKYBA</h3>
-            <p data-i18n="rules.tradeText">Siūlyk kitam žaidėjui sklypus ir pinigus, keiskis, derėkis.</p>
+            <p data-i18n="rules.tradeText">Siūlyk kitam žaidėjui sklypus ir pinigus, keiskis, derėkis – iki 3 sklypų iš kiekvienos pusės. Jei gatvėje yra namų, prieš mainus, aukcioną ar pardavimą bankui juos reikia nugriauti (grąžinama 75 % kainos).</p>
             
             <h3 data-i18n="rules.voteTitle">🗳️ BALSAVIMAS (VOTE-KICK)</h3>
-            <p data-i18n="rules.voteText">Jei žaidėjas trukdo – galima balsuoti. Reikia daugumos balsų. Pašalintas – praranda viską.</p>
+            <p data-i18n="rules.voteText">Jei žaidėjas trukdo, o žaidžia bent 3 – galima balsuoti (iki 60 s). Reikia daugumos balsų. Pašalintas – praranda viską.</p>
             
             <h3 data-i18n="rules.winTitle">🏆 LAIMĖJIMAS</h3>
             <p data-i18n="rules.winText">Paskutinis likęs žaidėjas laimi!</p>

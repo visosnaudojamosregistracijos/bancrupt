@@ -12,7 +12,7 @@ const PAUSE_KEEP_DAYS = 30;
 const SKIP_KEYS = new Set([
     'emitFunction', 'buildingLogic', 'tradingLogic', 'demolishLogic', 'board',
     'botLoopInterval', 'turnTimer', 'buyTimeoutTimer', 'taxiTimer', 'wheelTimer',
-    'buildWindowTimer', 'voteKickTimer', 'disconnectTimers', 'reservedColors', '_idleSince', 'fieldFallback'
+    'buildWindowTimer', 'voteKickTimer', 'disconnectTimers', 'reservedColors', '_idleSince', 'fieldFallback', 'debts', 'debtTimer'
 ]);
 
 async function init(pool) {
@@ -38,7 +38,7 @@ function pauseBlockReason(game, playerId, userId, L) {
     if (otherHumans.length > 0) return L('srv.pause.onlyWithBots');
     if (game.currentTurn !== me.id) return L('srv.pause.waitYourTurn');
     const busy = game.isRolling || game.waitingForBuy || game.pendingFieldPlayerId !== null && game.pendingFieldPlayerId !== undefined ||
-        game.waitingForTaxi || game.waitingForWheel || game.waitingForBuild || game.activeVoteKick ||
+        game.waitingForTaxi || game.waitingForWheel || game.waitingForBuild || game.activeVoteKick || (game.debts && game.debts.size > 0) ||
         game.botTurnInProgress || (game.tradingLogic && game.tradingLogic.auctions && game.tradingLogic.auctions.size > 0);
     if (busy) return L('srv.pause.waitCalm');
     return null;
@@ -54,6 +54,7 @@ function stopAllTimers(game) {
         Object.values(game.disconnectTimers).forEach(t => { try { clearTimeout(t); } catch (e) {} });
         game.disconnectTimers = {};
     }
+    if (typeof game.stopDebts === 'function') game.stopDebts();
     game.turnTimerEndTime = null;
     game.buyTimeoutEndTime = null;
 }

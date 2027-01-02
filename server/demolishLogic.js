@@ -134,7 +134,7 @@ class DemolishLogic {
             // Viešbutis - 75% sklypo vertės
             return Math.floor(field.cost * C.HOTEL_DEMOLISH_REFUND);
         } else {
-            // Namas - 37.5% sklypo vertės
+            // Namas - 75% statybos kainos
             return Math.floor(field.cost * C.DEMOLISH_REFUND_RATIO);
         }
     }
@@ -147,7 +147,8 @@ class DemolishLogic {
         if (!player || player.bankrupt) {
             return { can: false, reason: L('srv.game.zaidejas_neaktyvus') };
         }
-        if (this.game.currentTurn !== playerId) {
+        // Savo eilėje – visada, o būnant skolingam – bet kada (kad spėtų susimokėti)
+        if (this.game.currentTurn !== playerId && !(player.money < 0)) {
             return { can: false, reason: L('srv.game.ne_tavo_eile') };
         }
         if (!player.properties.includes(fieldId)) {

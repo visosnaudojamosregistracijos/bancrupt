@@ -175,7 +175,7 @@ class TradingLogic {
     // ============================================
     // 2. PRADĖTI AUKCIONĄ
     // ============================================
-    startAuction(playerId, fieldId) {
+    startAuction(playerId, fieldId, opts = {}) {
         const player = this.getPlayer(playerId);
         if (!player || player.bankrupt) {
             return { error: L('srv.game.zaidejas_neaktyvus') };
@@ -211,7 +211,7 @@ class TradingLogic {
         }
 
         const auctionId = Date.now().toString(36) + Math.random().toString(36).substring(2, 5);
-        const endTime = Date.now() + C.AUCTION_DURATION;
+        const endTime = Date.now() + (opts.duration || C.AUCTION_DURATION);
         
         const startPrice = Math.floor(field.cost * C.AUCTION_START_RATIO);
 
@@ -245,7 +245,7 @@ class TradingLogic {
             delete player.houses[fieldId];
         }
 
-        this.game.addMessage(L('srv.trade.paskelbe_aukciona_bankas_siulo', { player: player.name, field: field.name, startPrice }));
+        if (!opts.bailiff) this.game.addMessage(L('srv.trade.paskelbe_aukciona_bankas_siulo', { player: player.name, field: field.name, startPrice }));
 
         const auction = this.auctions.get(auctionId);
         const timeLeft = endTime - Date.now();
@@ -271,7 +271,8 @@ class TradingLogic {
             currentBidderName: '🏦 Bankas',
             startPrice: startPrice,
             serverNow: Date.now(),
-            endTime: endTime
+            endTime: endTime,
+            bailiff: !!opts.bailiff
         };
     }
 
@@ -701,7 +702,12 @@ class TradingLogic {
             console.log(`🤖 ${target.name} yra botas – apdorojamas prekybos pasiūlymas`);
 
             setTimeout(() => {
-                this.game.processBotTradeResponse(targetPlayerId, tradeId);
+                // Įvykusius botų mainus iškart mato visi (anksčiau sklypai pasikeisdavo be jokio pranešimo)
+                Promise.resolve(this.game.processBotTradeResponse(targetPlayerId, tradeId)).then(r => {
+                    if (!r || !r.result || !r.result.success || !this.game.emitFunction) return;
+                    this.game.emitFunction('gameState', this.game.getGameState());
+                    if (r.result.message) this.game.emitFunction('message', r.result.message);
+                }).catch(err => console.error('❌ Botų mainų klaida:', err));
             }, 100);
         }
 

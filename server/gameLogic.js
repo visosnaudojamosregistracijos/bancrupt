@@ -79,6 +79,8 @@ function getBoardCache() {
 
 class Game {
     constructor() {
+        this.debts = new Map();   // 🏛️ skolininkai: playerId → { since, deadline, bailiff }
+        this.debtTimer = null;
         this.players = [];
         this.board = getBoardCache();
         this.currentTurn = 0;
@@ -156,24 +158,165 @@ class Game {
     // ============================================
     // 🆕 BANKROTO PRANEŠIMAS VISIEMS (naudoja ir laikmačiai)
     // ============================================
-    announceBankrupt(playerId, result, reason) {
-        if (!this.emitFunction || !result || result.error) return;
+    // Siunčia pats bankruptPlayer – todėl visi pamato kiekvieną bankrotą (žmogaus ar boto, dėl bet kokios priežasties)
+    emitBankrupt(player, reason) {
+        if (!this.emitFunction) return;
+        let text = null;
+        if (reason === 'afk') text = L('srv.game.bankrotavo_per_ilgai_neaktyvus_afk', { playerName: player.name });
+        if (reason === 'disconnect') text = L('srv.game.bankrotavo_negrizo_per_min', { playerName: player.name });
         this.emitFunction('bankruptConfirmed', {
-            playerId: playerId,
-            playerName: result.playerName,
-            reason: reason || null
+            playerId: player.id,
+            playerName: player.name,
+            isBot: !!player.isBot,
+            reason: reason || null,
+            reasonText: text
         });
-        this.emitFunction('gameState', this.getGameState());
-        let msg = L('srv.game.bankrotavo', { playerName: result.playerName });
-        if (reason === 'afk') msg = L('srv.game.bankrotavo_per_ilgai_neaktyvus_afk', { playerName: result.playerName });
-        if (reason === 'disconnect') msg = L('srv.game.bankrotavo_negrizo_per_min', { playerName: result.playerName });
-        this.emitFunction('message', msg);
     }
 
     forceBankrupt(playerId, reason) {
-        const result = this.bankruptPlayer(playerId);
-        this.announceBankrupt(playerId, result, reason);
+        const result = this.bankruptPlayer(playerId, reason);
+        if (result && !result.error && this.emitFunction) this.emitFunction('gameState', this.getGameState());
         return result;
+    }
+
+    // ============================================
+    // 🏛️ SKOLA: 60 s susimokėti pačiam, po to – antstolis (aukcionas)
+    // Žaidimas tuo metu nestovi – kiti žaidžia toliau, o likusį laiką mato visi
+    // ============================================
+    startDebt(player) {
+        if (!player || player.bankrupt || player.left || player.kicked || !this.gameStarted || this.gameFinished) return;
+        if (player.money >= 0) return;
+        player.isDebtor = true;
+        const old = this.debts.get(player.id);
+        if (old) { old.told = false; return; }   // skola padidėjo – laikas tas pats, suma pranešama iš naujo
+        const now = Date.now();
+        this.debts.set(player.id, { since: now, deadline: now + C.DEBT_MS, bailiff: false, told: false });
+        if (!this.debtTimer) this.debtTimer = setInterval(() => {
+            try { this.debtTick(); } catch (err) { console.error('❌ Skolos klaida:', err); }
+        }, 1000);
+    }
+
+    stopDebts() {
+        if (this.debtTimer) { clearInterval(this.debtTimer); this.debtTimer = null; }
+        this.debts.clear();
+    }
+
+    debtTick() {
+        if (!this.gameStarted || this.gameFinished) { this.stopDebts(); return; }
+        const say = (key, data) => {
+            this.addMessageKey(key, data);
+            if (this.emitFunction) this.emitFunction('message', { key, data });
+        };
+        const show = () => { if (this.emitFunction) this.emitFunction('gameState', this.getGameState()); };
+        for (const [pid, d] of [...this.debts]) {
+            const p = this.getPlayerById(pid);
+            if (!p || p.bankrupt || p.left || p.kicked) { this.debts.delete(pid); continue; }
+            if (p.money >= 0) {
+                this.debts.delete(pid);
+                p.isDebtor = false;
+                if (!p.isBot) say('game.debtPaid', { player: p.name });
+                // Jo eilė ir nieko nelaukiama – metimui duodamas visas laikas
+                if (this.currentTurn === pid && this.canAdjustTurnTimer() && !this.turnPausedAt) this.startTurnTimer();
+                show();
+                continue;
+            }
+            if (Date.now() - d.since < C.DEBT_GRACE_MS) continue;   // figūrėlė ir nuomos pranešimas spėja pasirodyti
+            const T = this.tradingLogic;
+            const active = [...T.auctions.values()].filter(a => a && a.isActive);
+            if (active.some(a => a.sellerId === pid)) continue;     // jo sklypas jau parduodamas – palaukiam rezultato
+            // Net ir viską pardavus skolos nepadengtų – bankrotas iškart
+            if (p.money + this.liquidationValue(p) < 0) {
+                this.debts.delete(pid);
+                this.forceBankrupt(pid, 'debt');
+                if (this.gameFinished) { this.stopDebts(); return; }
+                continue;
+            }
+            if (p.isBot) {
+                this.liquidateDebt(p, false);
+                if (this.emitFunction) this.emitFunction('message', L('srv.game.pardave_turta', { bot: p.name }));
+                if (p.money < 0) { this.debts.delete(pid); this.forceBankrupt(pid, 'debt'); continue; }
+                this.debts.delete(pid);
+                show();
+                continue;
+            }
+            if (!d.told) {
+                d.told = true;
+                say('game.debtStart', { player: p.name, amount: Math.abs(p.money), sec: Math.max(0, Math.ceil((d.deadline - Date.now()) / 1000)) });
+                show();
+            }
+            if (Date.now() < d.deadline) continue;
+            if (active.length) continue;                            // vyksta kito žaidėjo aukcionas – palaukiam
+            this.bailiffStep(p, d, say, show);
+        }
+        if (!this.debts.size) this.stopDebts();
+    }
+
+    // Vienas antstolio žingsnis: pigiausias sklypas be namų gatvėje – į aukcioną; jei tokio nėra – griaunamas vienas namas
+    bailiffStep(p, d, say, show) {
+        d.bailiff = true;
+        const T = this.tradingLogic;
+        const free = p.properties.filter(id => !T.hasHousesInGroup(p.id, id) && !((p.houses || {})[id] > 0))
+            .map(id => this.board[id]).filter(f => f && f.cost).sort((a, b) => a.cost - b.cost);
+        if (free.length) {
+            const f = free[0];
+            const res = T.startAuction(p.id, f.id, { bailiff: true, duration: C.BAILIFF_AUCTION_MS });
+            if (res && !res.error) {
+                say('game.bailiffAuction', { player: p.name, field: f.name });
+                if (this.emitFunction) this.emitFunction('auctionStarted', res);
+                show();
+                return;
+            }
+        }
+        const withHouses = Object.keys(p.houses || {}).map(Number).filter(id => p.houses[id] > 0)
+            .sort((a, b) => (this.board[a].cost || 0) - (this.board[b].cost || 0));
+        for (const id of withHouses) {
+            const r = this.demolishHouse(p.id, id, true);
+            if (r && !r.error) {
+                if (this.emitFunction && r.message) this.emitFunction('message', r.message);
+                show();
+                return;
+            }
+        }
+        // Nebėra ko parduoti
+        this.debts.delete(p.id);
+        this.forceBankrupt(p.id, 'debt');
+    }
+
+    // Žaidėjas iškrito (bankrotas arba pašalintas) – nebelaukiam jo sprendimų, kad žaidimas neužstrigtų
+    clearPlayerWaits(playerId) {
+        if (this.currentTurn === playerId) {
+            this.clearBuyTimeout();
+            this.waitingForBuy = false;
+            this.isRolling = false;
+            this.doubleRoll = false;
+        }
+        if (this.pendingFieldPlayerId === playerId) { this.pendingFieldPlayerId = null; this.fieldFallback = null; }
+        if (this.waitingForTaxi && this.waitingForTaxi.playerId === playerId) {
+            this.clearTaxiTimer();
+            this.waitingForTaxi = null;
+        }
+        if (this.waitingForWheel && this.waitingForWheel.playerId === playerId) {
+            this.clearWheelTimer();
+            this.waitingForWheel = null;
+        }
+        if (this.waitingForBuild && this.waitingForBuild.playerId === playerId) {
+            this.clearBuildWindowTimer();
+            this.waitingForBuild = null;
+        }
+        this.debts.delete(playerId);
+        // Atšaukti jo mainus ir statymus aukcionuose
+        const cleanup = this.tradingLogic.removePlayer(playerId);
+        if (this.emitFunction) {
+            const p = this.getPlayerById(playerId);
+            cleanup.cancelledTrades.forEach(tradeId => {
+                this.emitFunction('tradeResponded', {
+                    success: false,
+                    tradeId: tradeId,
+                    message: L('srv.game.pasiulymas_atsauktas_bankrotavo', { player: p ? p.name : '' })
+                });
+            });
+            cleanup.updatedAuctions.forEach(a => this.emitFunction('auctionUpdated', a));
+        }
     }
 
     // ============================================
@@ -970,23 +1113,9 @@ class Game {
         }
 
         if (bot.money < 0) {
-            console.log(`🤖 ${bot.name}: skolingas €${Math.abs(bot.money)} – griauna namus / parduoda turtą`);
-            // 🏚️ Griauna namus ir parduoda sklypus tol, kol išeina iš minuso (ne po vieną per ėjimą)
-            const liq = this.liquidateDebt(bot, false);
-            if (liq.demolished || liq.sold) {
-                if (this.emitFunction) this.emitFunction('gameState', this.getGameState());
-                await this.botSleep(1500);
-            }
-            if (bot.money >= 0) {
-                if (bot.isDebtor) bot.isDebtor = false;
-                return liq.sold
-                    ? { action: 'sold', message: L('srv.game.pardave_turta', { bot: bot.name }) }
-                    : { action: 'demolished', message: L('srv.game.nugriove_nama', { bot: bot.name }) };
-            }
-
-            console.log(`🤖 ${bot.name}: NEGALI IŠEITI IŠ MINUSO – bankrutuoja!`);
-            const result = this.bankruptPlayer(bot.id);
-            return { action: 'bankrupt', result };
+            // 💸 Skolą sutvarko debtTick (parduoda turtą arba bankrutuoja) – iki tol botas nemeta
+            this.startDebt(bot);
+            return { action: 'debt' };
         }
 
         if (bot.inJail) {
@@ -1429,6 +1558,8 @@ class Game {
             this.startNote = { key: 'game.passedStart', data: { player: player.name, bonus: C.START_BONUS } };   // 🏁 į žurnalą – iškart po metimo
         }
         player.position = to;
+        this.doubleRoll = false;            // 🚕 pavažiavus taksi ėjimas baigiasi, net jei buvo dublis
+        player.consecutiveDoubles = 0;
         this.lastActivity = Date.now();
         this.addMessageKey(cost > 0 ? 'game.taxiRide' : 'game.taxiRideFree', { player: player.name, field: this.board[to].name, cost });
         this.turnHistory.push({ player: player.name, action: 'taxi', from, to, cost, timestamp: new Date().toISOString() });
@@ -1453,7 +1584,7 @@ class Game {
         if (this.pendingFieldPlayerId !== playerId) return;
         this.pendingFieldPlayerId = null;
         const player = this.getPlayerById(playerId);
-        if (!player || player.bankrupt) return;
+        if (!player || player.bankrupt || player.left || player.kicked || this.currentTurn !== playerId) return;
         const result = this.processField(playerId);
         if (!result || result.error || !this.emitFunction) return;
         this.emitFunction('fieldResult', result);
@@ -1691,6 +1822,14 @@ class Game {
         return;
     }
 
+    // 🏛️ Skolingas – mesti negali. Skolą sutvarko pats arba antstolis (debtTick), o ėjimas palaukia
+    if (currentPlayer.money < 0) {
+        this.startDebt(currentPlayer);
+        const debt = this.debts.get(currentPlayer.id);
+        this.armTurnTimer(Math.max(C.DEBT_RECHECK_MS, debt ? debt.deadline - Date.now() : 0));
+        return;
+    }
+
     // 🆕 AFK: ėjimai daromi automatiškai jau 10 min. be pertraukos – priverstinis bankrotas
     // (taikoma tik kai naršyklė atidaryta; uždarytai naršyklei – 10 min. atsijungimo taisyklė)
     if (!currentPlayer.afkSince) currentPlayer.afkSince = Date.now();
@@ -1700,33 +1839,6 @@ class Game {
         return;
     }
     currentPlayer.afkAutoMoves = (currentPlayer.afkAutoMoves || 0) + 1;
-
-    // 🆕 Jei AFK ir minuse – auto-parduoti turtą, kol išeis iš minuso
-    if (currentPlayer.isDebtor && currentPlayer.money < 0) {
-        console.log(`🤖 AFK + isDebtor: ${currentPlayer.name} (€${currentPlayer.money}) – auto-parduodam turtą`);
-        
-        // 1–2. Griauti namus ir parduoti sklypus (antstoliai), kol išeis iš minuso
-        this.liquidateDebt(currentPlayer, true);
-
-        // ============================================
-        // 3. PATIKRINTI – ar pavyko išeiti iš minuso
-        // ============================================
-        if (currentPlayer.money < 0) {
-            console.log(`💀 ${currentPlayer.name} vis dar minuse (€${currentPlayer.money}) – BANKRUTUOJA!`);
-            this.forceBankrupt(currentPlayer.id, null);
-            return;
-        }
-        
-        // Išėjo iš minuso – išvalyti isDebtor
-        if (currentPlayer.isDebtor) {
-            currentPlayer.isDebtor = false;
-            console.log(`✅ ${currentPlayer.name}: isDebtor → false po auto-pardavimo (money: €${currentPlayer.money})`);
-        }
-        
-        if (this.emitFunction) {
-            this.emitFunction('gameState', this.getGameState());
-        }
-    }
 
     console.log(`⏰ Auto-roll: ${currentPlayer.name}`);
 
@@ -2165,6 +2277,7 @@ class Game {
                 player: player.name,
                 amount: Math.abs(player.money)
             });
+            this.startDebt(player);
         } else {
             if (player.isDebtor === true) {
                 console.log(`✅ ${player.name}: isDebtor → false (money: €${player.money})`);
@@ -2199,6 +2312,9 @@ class Game {
             console.log(`✅ ${player.name}: isDebtor → false prieš rollDice (money: €${player.money})`);
             player.isDebtor = false;
         }
+
+        // 🚕 Figūrėlė dar važiuoja (taksi) arba langelis dar neapdorotas – antrą kartą mesti negalima
+        if (this.pendingFieldPlayerId === playerId) return { error: L('srv.game.palaukite_kauliukai_metami') };
 
         if (player.pendingPurchase) {
             const pending = player.pendingPurchase;
@@ -2358,10 +2474,10 @@ class Game {
         if (isDouble) {
             player.inJail = false;
             player.jailTurns = 0;
-            this.addMessageKey('game.leftJail', { player: player.name });
+            this.addMessageKey('game.leftJailDouble', { player: player.name });
             this.pendingFieldPlayerId = player.id;
             return Object.assign(this.continueAfterJail(player, dice1, dice2),
-                { jailOut: { key: 'game.leftJail', data: { player: player.name } } });
+                { jailOut: { key: 'game.leftJailDouble', data: { player: player.name } } });
         } else if (player.jailTurns >= 3) {
             // Pagal taisykles: trūksta pinigų – parduok turtą; bankrotas tik tada, kai ir pardavus viską neužtektų
             if (player.money + this.liquidationValue(player) < C.JAIL_FINE) {
@@ -2370,10 +2486,20 @@ class Game {
                     player: player.name,
                     fine: C.JAIL_FINE
                 });
-                this.bankruptPlayer(player.id);
+                // Kauliukai pirma nusirita, tada – bankrotas (iki tol niekas kitas nemeta)
+                this.isRolling = true;
+                setTimeout(() => {
+                    if (player.bankrupt || player.kicked || player.left || this.gameFinished) return;
+                    this.forceBankrupt(player.id, 'debt');
+                }, C.DEBT_GRACE_MS);
                 return {
                     action: 'bankrupt',
+                    dice: [dice1, dice2],
+                    total: dice1 + dice2,
                     player,
+                    field: this.board[player.position],
+                    inJail: true,
+                    double: false,
                     messageKey: 'game.jailBankrupt',
                     messageData: { player: player.name, fine: C.JAIL_FINE }
                 };
@@ -2692,14 +2818,6 @@ this.addMessageKey('game.paidJailFine', {
                         result.messageKey = 'game.notEnoughMoney';
                         result.messageData = { player: player.name, field: field.name };
                         console.log('📢', result.messageKey, result.messageData);
-
-                        player.pendingPurchase = {
-                            fieldId: field.id,
-                            fieldName: field.name,
-                            fieldCost: field.cost
-                        };
-
-                        console.log(`📝 ${player.name}: pendingPurchase išsaugotas (${field.name} €${field.cost})`);
                     }
                 }
                 break;
@@ -3190,7 +3308,7 @@ this.addMessageKey('game.paidJailFine', {
         };
     }
 
-    bankruptPlayer(playerId) {
+    bankruptPlayer(playerId, reason = null) {
         const player = this.getPlayerById(playerId);
         if (!player || player.bankrupt) return { error: L('srv.game.zaidejas_jau_bankrutaves') };
 
@@ -3208,43 +3326,10 @@ this.addMessageKey('game.paidJailFine', {
         player.money = 0;
         player.pendingPurchase = null;
 
-        // 🆕 Jei bankrutavo savo eilėje – išvalyti laukiamą pirkimą / judėjimą
-        if (wasCurrentTurn) {
-            this.clearBuyTimeout();
-            this.waitingForBuy = false;
-            if (this.pendingFieldPlayerId === playerId) this.pendingFieldPlayerId = null;
-            this.isRolling = false;
-            this.doubleRoll = false;
-        }
-        if (this.waitingForTaxi && this.waitingForTaxi.playerId === playerId) {
-            this.clearTaxiTimer();
-            this.waitingForTaxi = null;
-        }
-        if (this.waitingForWheel && this.waitingForWheel.playerId === playerId) {
-            this.clearWheelTimer();
-            this.waitingForWheel = null;
-        }
-        if (this.waitingForBuild && this.waitingForBuild.playerId === playerId) {
-            this.clearBuildWindowTimer();
-            this.waitingForBuild = null;
-        }
-
-        // 🆕 Atšaukti jo mainus ir statymus aukcionuose
-        const tradeCleanup = this.tradingLogic.removePlayer(playerId);
-        if (this.emitFunction) {
-            tradeCleanup.cancelledTrades.forEach(tradeId => {
-                this.emitFunction('tradeResponded', {
-                    success: false,
-                    tradeId: tradeId,
-                    message: L('srv.game.pasiulymas_atsauktas_bankrotavo', { player: player.name })
-                });
-            });
-            tradeCleanup.updatedAuctions.forEach(a => {
-                this.emitFunction('auctionUpdated', a);
-            });
-        }
+        this.clearPlayerWaits(playerId);
 
         this.addMessageKey('game.bankrupt', { player: player.name });
+        this.emitBankrupt(player, reason);
 
         if (player.userId && !player.isBot) {
             db.updateStats(player.userId, { bankrupts: 1 }).catch(err => {
@@ -3360,6 +3445,7 @@ this.addMessageKey('game.paidJailFine', {
     }
 
     endTurn() {
+        if (this.gameFinished) return { error: L('srv.game.zaidimas_baigtas') };
         const activePlayers = this.getActivePlayers();
         this.builtThisTurn = {};
         this.landingPos = null;
@@ -3380,6 +3466,7 @@ this.addMessageKey('game.paidJailFine', {
         }
 
         const currentPlayer = this.getPlayerById(this.currentTurn);
+        if (currentPlayer) currentPlayer.consecutiveDoubles = 0;   // dubliai skaičiuojami tik to paties ėjimo metu
         let currentIndex = currentPlayer ? this.players.indexOf(currentPlayer) : -1;
 
         if (currentIndex === -1) {
@@ -3436,11 +3523,26 @@ this.addMessageKey('game.paidJailFine', {
     markFinished(winner) {
         this.gameStarted = false;
         this.gameFinished = true;
+        this.stopDebts();
+        // 🏁 Partija baigta – niekas nebejuda ir nieko nebelaukiama (kitaip pabaiga būtų paskelbta ir į statistiką įrašyta du kartus)
+        this.clearTurnTimer();
+        this.clearBuyTimeout();
+        this.clearTaxiTimer();
+        this.clearWheelTimer();
+        this.clearBuildWindowTimer();
+        this.waitingForBuy = false;
+        this.waitingForTaxi = null;
+        this.waitingForWheel = null;
+        this.waitingForBuild = null;
+        this.pendingFieldPlayerId = null;
+        this.fieldFallback = null;
         if (!this.finishedAt) this.finishedAt = Date.now();
         if (winner && !this.winnerInfo) this.winnerInfo = { winner: winner.name, winnerId: winner.id };
     }
 
     async endGame() {
+        if (this.endAnnounced) return;
+        this.endAnnounced = true;
         const activePlayers = this.getActivePlayers();
         const winner = activePlayers[0];
         this.markFinished(winner);
@@ -3529,7 +3631,7 @@ this.addMessageKey('game.paidJailFine', {
     // withKey – botui ir automatiniam metimui: „3 dubliai – į kalėjimą“, „Bandymas 1/3“ (žmogaus metimui tai siunčia pats rollDice kelias)
     takeRollNotes(rollResult, withKey = false) {
         const notes = [];
-        if (withKey && rollResult && (rollResult.messageKey === 'game.threeDoubles' || rollResult.messageKey === 'game.jailAttempt')) {
+        if (withKey && rollResult && (rollResult.messageKey === 'game.threeDoubles' || rollResult.messageKey === 'game.jailAttempt' || rollResult.messageKey === 'game.jailBankrupt')) {
             notes.push({ key: rollResult.messageKey, data: rollResult.messageData || {} });
         }
         if (rollResult && rollResult.jailOut) notes.push(rollResult.jailOut);
@@ -3603,6 +3705,10 @@ this.addMessageKey('game.paidJailFine', {
             turnTimerActive: !!this.turnTimer,
             turnTimerEndTime: this.turnTimerEndTime,
             turnTimerPaused: !!this.turnPausedAt,
+            debts: [...this.debts].map(([id, d]) => {
+                const p = this.getPlayerById(id);
+                return p && p.money < 0 && !p.isBot && !p.bankrupt ? { playerId: id, name: p.name, amount: -p.money, bailiff: !!d.bailiff, msLeft: Math.max(0, d.deadline - Date.now()) } : null;
+            }).filter(Boolean),
             buildCostRatio: C.BUILD_COST_RATIO,
             hotelCostRatio: C.HOTEL_COST_RATIO,
 
@@ -3799,7 +3905,7 @@ this.addMessageKey('game.paidJailFine', {
             this.emitFunction('voteKickResult', resultData);
 
             const activePlayers = this.getActivePlayers();
-            if (activePlayers.length <= 1 && activePlayers.length > 0) {
+            if (activePlayers.length <= 1 && activePlayers.length > 0 && !this.gameFinished) {
                 this.emitFunction('gameFinished', {
                     winner: activePlayers[0].name,
                     winnerId: activePlayers[0].id
@@ -3843,6 +3949,8 @@ this.addMessageKey('game.paidJailFine', {
         player.isActive = false;
         player.isDebtor = false;
         player.kickedAt = new Date().toISOString();
+        player.pendingPurchase = null;
+        this.clearPlayerWaits(playerId);
 
         if (this.currentTurn === playerId) {
             this.endTurn();

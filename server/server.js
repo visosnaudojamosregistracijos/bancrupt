@@ -827,6 +827,14 @@ io.on('connection', (socket) => {
         if (!socket.gameId || socket.playerId === undefined) return;
         const g = games.get(socket.gameId);
         if (!g) return;
+        // 📴 Žaidžia, bet pažymėtas kaip atsijungęs (pvz., uždarė antrą skirtuką) – vėl prijungtas, 10 min. bankroto laikmatis nuimamas
+        const back = g.getPlayerById(socket.playerId);
+        if (back && back.disconnected && !back.bankrupt && !back.left && !back.kicked) {
+            back.socketId = socket.id;
+            back.isActive = true;
+            g.playerReconnected(back.id);
+            io.to(socket.gameId).emit('gameState', g.getGameState());
+        }
         const wasAfk = g.markPlayerActive(socket.playerId);
         if (wasAfk) {
             const p = g.getPlayerById(socket.playerId);
@@ -1461,13 +1469,8 @@ socket.on('movementFinished', () => {
             return;
         }
 
-        io.to(socket.gameId).emit('bankruptConfirmed', {
-            playerId: socket.playerId,
-            playerName: result.playerName
-        });
-        
+        // 💀 bankruptConfirmed visiems išsiunčia pats bankruptPlayer
         io.to(socket.gameId).emit('gameState', game.getGameState());
-        io.to(socket.gameId).emit('message', L('srv.game.bankrotavo', { playerName: result.playerName }));
     });
 
     socket.on('endTurn', () => {
@@ -2518,7 +2521,7 @@ socket.on('movementFinished', () => {
                     socket.emit('error', bres.error);
                     return;
                 }
-                game.announceBankrupt(socket.playerId, bres, null);
+                io.to(gameIdCopy).emit('gameState', game.getGameState());
             }
             leavingPlayer.socketId = null;
             socket.leave(gameIdCopy);

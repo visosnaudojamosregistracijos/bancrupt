@@ -56,8 +56,8 @@ module.exports = {
     // Viešbučio statyba (100% sklypo vertės)
     HOTEL_COST_RATIO: 1.0,
     
-    // Namo griovimo grąža (75% statybos kainos = 37.5% sklypo vertės)
-    DEMOLISH_REFUND_RATIO: 0.375,
+    // Namo griovimo grąža (75% statybos kainos – kaip ir viešbučio)
+    DEMOLISH_REFUND_RATIO: 0.75,
     
     // Viešbučio griovimo grąža (75% sklypo vertės)
     HOTEL_DEMOLISH_REFUND: 0.75,
@@ -143,6 +143,12 @@ module.exports = {
     // ============================================
     // Aukciono trukmė (ms)
     AUCTION_DURATION: 60000,
+
+    // 🏛️ Skola: tiek laiko žaidėjas turi susimokėti pats, po to antstolis parduoda jo turtą aukcione
+    DEBT_MS: 60000,
+    DEBT_GRACE_MS: 2500,         // tiek palaukiama, kol pasirodo nuomos ar mokesčio pranešimas
+    DEBT_RECHECK_MS: 5000,
+    BAILIFF_AUCTION_MS: 30000,
     
     // Pratęsimas po kiekvieno bid'o (ms)
     AUCTION_EXTENSION: 10000,

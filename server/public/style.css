@@ -8116,3 +8116,38 @@ body.lite .amb-gif-overlay .amb-gif-bg.lite { inset: 0; width: 100%; height: 100
 /* taksi: švyti rėmelis, o ne 50 atskirų animacijų */
 body.lite.taxi-pick #board .cell.taxi-target { animation: none; box-shadow: inset 0 0 10px rgba(255,215,0,.7); }
 body.lite.taxi-pick #board .cell.taxi-forbidden { filter: none; opacity: .5; }
+
+/* ============================================================
+   📱 Pradžios, registracijos ir kiti puslapiai slenkasi, kai netelpa (pvz., paverstame telefone)
+   ============================================================ */
+.page:not(#page-game) { height: 100vh; height: 100dvh; min-height: 0; box-sizing: border-box; overflow-x: hidden; overflow-y: auto; -webkit-overflow-scrolling: touch; justify-content: flex-start !important; }
+.page:not(#page-game) > * { flex-shrink: 0; }
+.page:not(#page-game) > :first-child { margin-top: auto !important; }
+.page:not(#page-game) > :last-child { margin-bottom: auto !important; }
+
+/* 💀 Didelis bankroto pranešimas visiems */
+#bankruptBig { position: fixed; inset: 0; z-index: 9990; display: flex; align-items: center; justify-content: center; pointer-events: none; animation: bbFade 4.5s ease both; }
+#bankruptBig .bb-box { box-sizing: border-box; max-width: min(88vw, 560px); padding: clamp(14px, 4vmin, 34px) clamp(20px, 6vmin, 52px); border-radius: 18px; border: 4px solid #dc3545; background: #fbf3e4; color: #2d1f16; text-align: center; box-shadow: 0 0 0 100vmax rgba(0,0,0,.45), 0 20px 60px rgba(0,0,0,.6); animation: bbPop .45s cubic-bezier(.2,1.4,.4,1) both; }
+#bankruptBig .bb-skull { font-size: clamp(40px, 13vmin, 92px); line-height: 1.05; }
+#bankruptBig .bb-title { color: #c62839; font-weight: 900; font-size: clamp(24px, 7vmin, 50px); letter-spacing: 2px; line-height: 1.15; }
+#bankruptBig .bb-name { font-weight: 800; font-size: clamp(22px, 6vmin, 42px); line-height: 1.2; overflow-wrap: anywhere; }
+#bankruptBig .bb-text { font-weight: 600; font-size: clamp(16px, 3.8vmin, 24px); line-height: 1.3; }
+@keyframes bbPop { from { transform: scale(.6); } to { transform: none; } }
+@keyframes bbFade { 0%, 100% { opacity: 0; } 6%, 90% { opacity: 1; } }
+
+/* 🏛️ Skolos juosta lentos viduryje */
+#board .row-middle-center { position: relative; }
+#debtBar { position: absolute; left: 50%; top: 2%; transform: translateX(-50%); z-index: 30; display: flex; flex-direction: column; gap: 4px; width: max-content; max-width: 40%; pointer-events: none; }
+#debtBar .debt-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 7px 14px; border-radius: 9px; background: #8d1f2d; color: #fff; font: 700 clamp(14px, 1.15vw, 20px)/1.25 system-ui, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,.45); }
+#debtBar .debt-row.me { background: #c62839; box-shadow: 0 0 0 3px #ffd700, 0 4px 12px rgba(0,0,0,.45); }
+#debtBar .debt-row b { font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 1.15em; }
+body.cmp #debtBar .debt-row { font-size: calc(13px / var(--c-zoom, 1)); padding: calc(4px / var(--c-zoom, 1)) calc(9px / var(--c-zoom, 1)); }
+body.cmp-portrait #debtBar { top: 25%; max-width: 94%; }
+@media (prefers-reduced-motion: reduce) { #bankruptBig .bb-box { animation: none; } }
+@media (max-height: 500px) {
+    .page:not(#page-game) { padding: 10px 20px !important; }
+    .page:not(#page-game) > div { padding-top: 0 !important; padding-bottom: 0 !important; }
+    .landing-container, .menu-container, .lobby-container { padding: 14px 24px !important; }
+    .landing-container h1, .menu-container h1, .lobby-container h1 { font-size: 1.6em !important; margin-bottom: 2px; }
+    .landing-container .subtitle, .menu-container .subtitle, .lobby-container .subtitle { margin-bottom: 8px; }
+}

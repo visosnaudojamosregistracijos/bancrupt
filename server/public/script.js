@@ -311,6 +311,7 @@ function initSocket() {
     gameState = state;
     if (state && state.gameStarted && !centerGifsStarted && gifsEnabled()) setTimeout(preloadCenterGifs, 1500);   // 🎬 GIF – tik kai tikrai žaidžiama
     updateUI(state);
+    updateDebtBar(state);
     handleTurnPopup(state);
     renderPropCardButtons();
     // 🎲 Perkrovus puslapį ar grįžus – kauliukai rodo paskutinį metimą, o ne 1 ir 1
@@ -1053,7 +1054,7 @@ function applyBoardSettings(s) {
         showKeyPopup(msg.key, msg.data, text);
         try {
             if (msg.key === 'game.passedStart' || msg.key === 'game.landedOnStart') fxStart3(0, msg.data && msg.data.bonus);
-            else if (msg.key === 'game.leftJail' || msg.key === 'game.paidJailFine') fxJail3(16, 'out');
+            else if (msg.key === 'game.leftJail' || msg.key === 'game.leftJailDouble' || msg.key === 'game.paidJailFine') fxJail3(16, 'out');
         } catch (e) { console.warn('Efekto klaida', e); }
         return;
     }
@@ -1151,7 +1152,7 @@ function applyBoardSettings(s) {
     
     // 🎲 Metimas ir išėjimas iš kalėjimo į žurnalą rašomi iškart: pirma metimas, o tik po to – kas atsitiko langelyje
     const isRoll = typeof msg === 'string' && /\b[1-6]\+[1-6]=\d{1,2}\b/.test(msg);
-    const isJailOut = msg && typeof msg === 'object' && (msg.key === 'game.leftJail' || msg.key === 'game.paidJailFine' || msg.key === 'game.testRoll' || msg.key === 'game.passedStart');
+    const isJailOut = msg && typeof msg === 'object' && (msg.key === 'game.leftJail' || msg.key === 'game.leftJailDouble' || msg.key === 'game.paidJailFine' || msg.key === 'game.testRoll' || msg.key === 'game.passedStart');
     // 📜 Į žurnalą pranešimai rašomi iškart, serverio siuntimo tvarka; lentoje (iššokantis pranešimas) – po animacijos.
     // Kitaip eilutė, laukdama ilgos animacijos, atsirasdavo jau po kito metimo.
     if (msg && typeof msg === 'object' && msg.key) {
@@ -1265,12 +1266,10 @@ socket.on('buyConfirmed', (data) => {
         console.log('💀 GAUTAS BANKROTO PATVIRTINIMAS:', data);
         if (data && data.playerId === playerId) gaEvent('player_bankrupt', { reason: data.reason || 'manual' });
         playBankruptSound();
-        const msg = tf('cli.j_bankrupt', { playerName: data.playerName });
-        addNotification(msg);
-        if (data.playerId !== playerId) {
-            showPopupMessage(msg, 'rent');
-        }
+        const msg = data.reasonText || tf('cli.j_bankrupt', { playerName: data.playerName });
+        addNotification(escapeHtml(msg));
         addJournal(msg);
+        if (data.playerId !== playerId) showBankruptBig(data.playerName);   // 💀 didelis pranešimas visiems; pačiam – atskiras langas
         if (data.playerId === playerId) {
             document.getElementById('bankruptMessage').style.display = 'flex';
         }
@@ -3177,6 +3176,22 @@ function i18nCellName(f) {
     return (v && v !== k) ? v : f.name;
 }
 
+// 🎲 Langelio ar sklypo informacija niekada neuždengia mygtukų „Mesti“ ir „Prekyba“ – pastumiama į šoną
+function keepButtonsVisible(left, top, w, h) {
+    if (document.body.classList.contains('force-rot')) return left;
+    let a = null;
+    ['rollBtn', 'tradeBtn', 'buildBtn', 'jailBtn'].forEach(id => {
+        const b = document.getElementById(id), r = b && b.offsetParent ? b.getBoundingClientRect() : null;
+        if (!r || !r.width) return;
+        a = a ? { l: Math.min(a.l, r.left), r: Math.max(a.r, r.right), t: Math.min(a.t, r.top), b: Math.max(a.b, r.bottom) } : { l: r.left, r: r.right, t: r.top, b: r.bottom };
+    });
+    if (!a || top > a.b + 6 || top + h < a.t - 6 || left > a.r + 6 || left + w < a.l - 6) return left;
+    const toLeft = a.l - w - 10, toRight = a.r + 10;
+    const fitsL = toLeft >= 10, fitsR = toRight + w <= window.innerWidth - 10;
+    if (fitsL && (!fitsR || Math.abs(toLeft - left) <= Math.abs(toRight - left))) return toLeft;
+    return fitsR ? toRight : left;
+}
+
 function showCellInfo(fieldId) {
     if (!infoMode) return;
     if (!gameState) return;
@@ -3391,6 +3406,7 @@ let html = `<div class="info-header">${field.icon || ''} ${infoName} (#${fieldId
         top = Math.max(10, (v.h - tooltipHeight) / 2);
     }
     
+    left = keepButtonsVisible(left, top, tooltip.offsetWidth, tooltip.offsetHeight);
     tooltip.style.left = left + 'px';
     tooltip.style.top = top + 'px';
 }
@@ -3719,6 +3735,7 @@ let html = `<div class="info-header">${field.icon || ''} ${infoName} (#${fieldId
         top = Math.max(10, (v.h - tooltipHeight) / 2);
     }
     
+    left = keepButtonsVisible(left, top, tooltip.offsetWidth, tooltip.offsetHeight);
     tooltip.style.left = left + 'px';
     tooltip.style.top = top + 'px';
 }
@@ -3747,6 +3764,46 @@ function showPopupMessage(message, type) {
     else if (/prekyb|pasiūl/i.test(message)) popupType = 'trade';
     else if (/nugriov/i.test(message)) popupType = 'visit';
     cell5Enqueue({ type: popupType, text: escapeHtml(message), dedupeKey: dedupeKey });
+}
+
+// 💀 Didelis pranešimas per ekrano vidurį: žaidėjas (ar botas) bankrutavo ir baigė žaidimą
+let bankruptBigQueue = [], bankruptBigOn = false;
+function showBankruptBig(name) { bankruptBigQueue.push(String(name || '')); if (!bankruptBigOn) nextBankruptBig(); }
+function nextBankruptBig() {
+    const name = bankruptBigQueue.shift();
+    bankruptBigOn = name !== undefined;
+    if (!bankruptBigOn) return;
+    const el = document.createElement('div');
+    el.id = 'bankruptBig';
+    el.setAttribute('role', 'status');
+    el.innerHTML = `<div class="bb-box"><div class="bb-skull">💀</div><div class="bb-title">${escapeHtml(tt('game.outTitle', 'BANKROTAS'))}</div>
+        <div class="bb-name">${escapeHtml(name)}</div><div class="bb-text">${escapeHtml(tt('game.outText', 'bankrutavo ir baigė žaidimą'))}</div></div>`;
+    document.body.appendChild(el);
+    setTimeout(() => { el.remove(); nextBankruptBig(); }, 4500);
+}
+
+// 🏛️ Skolininkai: visi mato, kas skolingas ir kiek liko laiko iki antstolio
+let debtList = [], debtTicker = null;
+function updateDebtBar(state) {
+    const now = Date.now();
+    debtList = state && state.gameStarted && Array.isArray(state.debts) ? state.debts.map(d => Object.assign({}, d, { end: now + d.msLeft })) : [];
+    if (debtList.length && !debtTicker) debtTicker = setInterval(drawDebtBar, 500);
+    if (!debtList.length && debtTicker) { clearInterval(debtTicker); debtTicker = null; }
+    drawDebtBar();
+}
+function drawDebtBar() {
+    let el = document.getElementById('debtBar');
+    if (!debtList.length) { if (el) el.remove(); return; }
+    if (!el) {
+        const host = document.querySelector('#board .row-middle-center') || document.body;
+        el = document.createElement('div'); el.id = 'debtBar'; host.appendChild(el);
+    }
+    el.innerHTML = debtList.slice(0, 2).map(d => {
+        const s = Math.max(0, Math.ceil((d.end - Date.now()) / 1000));
+        const mine = d.playerId === playerId;
+        const time = d.bailiff || s === 0 ? tt('game.debtBailiff', '🏛️ antstolis') : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0');
+        return `<div class="debt-row${mine ? ' me' : ''}"><span>${escapeHtml(tf(mine ? 'game.debtBarMe' : 'game.debtBar', { player: d.name, amount: d.amount }))}</span><b>${escapeHtml(time)}</b></div>`;
+    }).join('');
 }
 
 function addNotification(msg) {
@@ -11015,7 +11072,8 @@ if (rollBtn) {
     const blockedByAction = rollBtn.dataset.blockedByAction === 'true';
     
     // Kol laukiama pirkimo / taksi / statybų sprendimo – mesti negalima
-    const waitingDecision = !!(state.waitingForBuy || state.taxiOffer || state.buildWindow || state.wheel);
+    const waitingDecision = !!(state.waitingForBuy || state.taxiOffer || state.buildWindow || state.wheel ||
+        state.pendingFieldPlayerId === playerId);   // 🚕 dar važiuoja taksi arba langelis neapdorotas
     if (blockedByAction) {
         rollBtn.disabled = true;
     } else {
@@ -11867,6 +11925,10 @@ function loadJournalFromStorage() {
             return;
         }
         
+        // 🔢 Numeruojam iš naujo: pranešimas, atėjęs dar prieš užkraunant žurnalą, anksčiau sujaukdavo numerius
+        history.forEach((item, i) => { item.num = i + 1; });
+        localStorage.setItem('bancrupt_journal', JSON.stringify(history));
+
         history.forEach(item => {
             const div = document.createElement('div');
             div.className = 'journal-item' + (isNoMoneyText(item.text) ? ' no-money' : '');
@@ -12251,6 +12313,9 @@ const CELL5_KEY_TYPES = {
     'game.wentToJail': 'jail',
     'game.threeDoubles': 'jail',
     'game.leftJail': 'jail',
+    'game.leftJailDouble': 'jail',
+    'game.debtStart': 'tax',
+    'game.bailiffAuction': 'auction',
     'game.paidJailFine': 'jail',
     'game.bankrupt': 'bankrupt',
     'game.debtor': 'tax',
@@ -12264,7 +12329,7 @@ function showKeyPopup(key, data, text) {
     let dedupeKey = text;
     if (key === 'game.bankrupt') dedupeKey = 'bankrupt-event';
     if (key === 'game.goToJail' || key === 'game.wentToJail' || key === 'game.threeDoubles') dedupeKey = 'jail-in:' + d.player;
-    if (key === 'game.leftJail' || key === 'game.paidJailFine') dedupeKey = 'jail-out:' + d.player;
+    if (key === 'game.leftJail' || key === 'game.leftJailDouble' || key === 'game.paidJailFine') dedupeKey = 'jail-out:' + d.player;
     cell5Enqueue({ type: type, text: escapeHtml(text), dedupeKey: dedupeKey });
 }
 
